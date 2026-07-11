@@ -1,0 +1,121 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@config '../../../../tailwind.config.js';
+
+/* ── Base ─────────────────────────────────────────────── */
+.fi-body {
+    direction: rtl;
+}
+
+.fi-main {
+    @apply bg-brand-50;
+}
+
+/* ── Sidebar ──────────────────────────────────────────── */
+.fi-sidebar {
+    @apply bg-white lg:bg-white !important;
+    @apply ring-1 ring-gray-200/80 shadow-sidebar;
+}
+
+.fi-sidebar-header {
+    @apply bg-gradient-to-l from-brand-900 to-brand-600 ring-0;
+}
+
+.fi-sidebar-header .fi-logo {
+    @apply text-white font-bold tracking-tight;
+}
+
+.fi-sidebar-group-label {
+    @apply text-brand-600/80 font-semibold text-xs uppercase tracking-wide;
+}
+
+.fi-sidebar-item-button {
+    @apply rounded-xl transition-colors duration-150;
+}
+
+.fi-sidebar-item-button:hover {
+    @apply bg-brand-50;
+}
+
+.fi-sidebar-item.fi-active .fi-sidebar-item-button {
+    @apply bg-primary-50 ring-1 ring-primary-100;
+}
+
+.fi-sidebar-item.fi-active .fi-sidebar-item-label,
+.fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+    @apply text-primary-600 font-semibold;
+}
+
+.fi-sidebar-item:not(.fi-active) .fi-sidebar-item-label {
+    @apply text-gray-600;
+}
+
+.fi-sidebar-item:not(.fi-active) .fi-sidebar-item-icon {
+    @apply text-gray-400;
+}
+
+/* ── Topbar ───────────────────────────────────────────── */
+.fi-topbar nav {
+    @apply bg-white border-b border-gray-200 shadow-none ring-0;
+}
+
+/* ── Content cards ────────────────────────────────────── */
+.fi-section,
+.fi-wi-stats-overview-stat,
+.fi-ta-ctn {
+    @apply rounded-xl ring-1 ring-gray-200/80 shadow-card;
+}
+
+.fi-section-header-heading {
+    @apply text-brand-900 font-bold;
+}
+
+.fi-ta-header-cell {
+    @apply bg-brand-50 text-brand-800 font-semibold;
+}
+
+.fi-ta-row:hover {
+    @apply bg-brand-50/60;
+}
+
+/* ── Buttons ──────────────────────────────────────────── */
+.fi-btn.fi-color-primary {
+    @apply shadow-sm;
+}
+
+/* ── Login page ───────────────────────────────────────── */
+.fi-simple-layout {
+    @apply bg-gradient-to-br from-brand-900 via-brand-600 to-brand-accent;
+}
+
+.fi-simple-main-ctn {
+    @apply rounded-2xl shadow-2xl ring-1 ring-white/20;
+}
+
+.fi-simple-header-heading {
+    @apply text-brand-900;
+}
+
+/* ── Infolists & forms ────────────────────────────────── */
+.fi-in-entry-wrp-label span,
+.fi-fo-field-wrp-label span {
+    @apply text-brand-800 font-medium;
+}
+
+.fi-badge {
+    @apply font-medium;
+}
+
+/* ── Tabs ─────────────────────────────────────────────── */
+.fi-tabs-item.fi-active {
+    @apply text-primary-600;
+}
+
+.fi-tabs-item.fi-active .fi-tabs-item-label {
+    @apply text-primary-600 font-semibold;
+}
+
+/* ── Pagination ───────────────────────────────────────── */
+.fi-pagination-item.fi-active {
+    @apply bg-primary-600 text-white;
+}

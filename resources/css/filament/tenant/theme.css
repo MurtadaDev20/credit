@@ -1,0 +1,28 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@config '../../../../tailwind.config.js';
+
+:root {
+    --sidebar-background: #FFEED6;
+}
+
+.fi-body {
+    direction: rtl;
+}
+
+.fi-main {
+    background-color: #FFEED6;
+}
+
+.fi-sidebar {
+    background-color: #827148 !important;
+}
+
+.fi-sidebar-item-label,
+.fi-sidebar-group-label {
+    color: #FFEED6;
+}
+
+.fi-topbar {
+    background-color: #A5AF79;
+}
