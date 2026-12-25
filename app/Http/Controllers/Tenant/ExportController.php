@@ -11,7 +11,8 @@ use App\Models\Tenant;
 use App\Services\DebtLedgerService;
 use App\Services\ReportExportService;
 use App\Support\Money;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\ReportPeriod;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
@@ -73,17 +74,36 @@ class ExportController extends Controller
         ]);
     }
 
-    public function reportPdf(Tenant $tenant, string $type, ReportExportService $service)
+    public function reportPdf(Request $request, Tenant $tenant, string $type, ReportExportService $service)
     {
-        abort_unless(in_array($type, ['debts', 'collections', 'purchases'], true), 404);
+        $period = $this->reportPeriod($request, $type);
 
-        return $service->downloadPdf($type, $tenant->name);
+        if ($service->query($type, $period)->count() > ReportExportService::MAX_PDF_ROWS) {
+            return redirect()
+                ->route('tenant.reports.index', ['tenant' => $tenant, 'tab' => $type, ...$request->only(['from', 'to'])])
+                ->with('toast', ['type' => 'error', 'message' => 'التقرير أكبر من '.ReportExportService::MAX_PDF_ROWS.' سطر. قلّل الفترة أو استخدم Excel.']);
+        }
+
+        return $service->downloadPdf($type, $period, $tenant->name);
     }
 
-    public function reportExcel(Tenant $tenant, string $type, ReportExportService $service)
+    public function reportExcel(Request $request, Tenant $tenant, string $type, ReportExportService $service)
     {
-        abort_unless(in_array($type, ['debts', 'collections', 'purchases'], true), 404);
+        return $service->downloadExcel($type, $this->reportPeriod($request, $type));
+    }
 
-        return $service->downloadExcel($type);
+    /** Without dates in the link the report covers the current month. */
+    private function reportPeriod(Request $request, string $type): ReportPeriod
+    {
+        abort_unless(isset(ReportExportService::TYPES[$type]), 404);
+        Gate::authorize('viewAny', InstallmentContract::class);
+
+        if (! $request->hasAny(['from', 'to'])) {
+            return ReportPeriod::currentMonth();
+        }
+
+        $data = $request->validate(ReportPeriod::rules(), [], ReportPeriod::attributes());
+
+        return ReportPeriod::between($data['from'], $data['to']);
     }
 }

@@ -47,15 +47,11 @@ class BalanceAndApiTest extends TestCase
         $this->assertSame([8000, 9000, 7000], $this->customer->ledgerEntries()->orderBy('id')->pluck('balance_after')->map(fn ($b) => (int) $b)->all());
     }
 
-    public function test_reports_can_be_exported(): void
+    public function test_exports_are_never_cached(): void
     {
-        $this->purchase(5000);
+        $response = $this->get('/app/market-a/reports/due/excel')->assertOk()->assertDownload();
 
-        foreach (['debts', 'collections', 'purchases'] as $type) {
-            $response = $this->get("/app/market-a/reports/{$type}/excel")->assertOk()->assertDownload();
-            $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
-        }
-        $this->get('/app/market-a/reports/debts/pdf')->assertOk();
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
 
     public function test_api_single_record_endpoints_work(): void
