@@ -66,6 +66,16 @@ class Customer extends Model
         return $this->hasMany(Payment::class);
     }
 
+    public function installmentContracts(): HasMany
+    {
+        return $this->hasMany(InstallmentContract::class);
+    }
+
+    public function installments(): HasMany
+    {
+        return $this->hasMany(Installment::class);
+    }
+
     public function ledgerEntries(): HasMany
     {
         return $this->hasMany(LedgerEntry::class);

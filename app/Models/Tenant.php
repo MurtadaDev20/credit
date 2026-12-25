@@ -69,6 +69,16 @@ class Tenant extends Model
         return $this->hasMany(Invoice::class);
     }
 
+    public function installmentContracts(): HasMany
+    {
+        return $this->hasMany(InstallmentContract::class);
+    }
+
+    public function installments(): HasMany
+    {
+        return $this->hasMany(Installment::class);
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
