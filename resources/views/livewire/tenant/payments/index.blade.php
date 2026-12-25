@@ -16,7 +16,9 @@
                     <div class="flex flex-wrap gap-3 text-sm text-brand-700 dark:text-gray-300">
                         <span>{{ $payment->method->label() }}</span>
                         <span>{{ $payment->paid_at->format('Y-m-d H:i') }}</span>
-                        <span class="tenant-badge bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">{{ $payment->status->label() }}</span>
+                        <span>{{ $payment->contract?->contract_number ?? 'رصيد سابق' }}</span>
+                        @include('partials.payment-status', ['status' => $payment->status])
+                        <a href="{{ route('tenant.payments.receipt', [$tenant, $payment]) }}" target="_blank" class="font-semibold text-brand-600 hover:underline dark:text-brand-accent">طباعة الوصل</a>
                     </div>
                 </article>
             @empty
@@ -25,20 +27,22 @@
         </div>
 
         <div class="tenant-desktop-only tenant-table-wrap">
-            <table class="tenant-table tenant-table-scroll">
-                <thead><tr><th>الرقم</th><th>العميل</th><th>المبلغ</th><th>الطريقة</th><th>التاريخ</th><th>الحالة</th></tr></thead>
+            <table class="tenant-table tenant-table-scroll whitespace-nowrap">
+                <thead><tr><th>الرقم</th><th>العميل</th><th>عن</th><th>المبلغ</th><th>الطريقة</th><th>التاريخ</th><th>الحالة</th><th><span class="sr-only">الوصل</span></th></tr></thead>
                 <tbody>
                     @forelse($payments as $payment)
                         <tr>
                             <td class="font-mono">{{ $payment->payment_number }}</td>
                             <td>{{ $payment->customer->name }}</td>
+                            <td>@if($payment->contract)<a href="{{ route('tenant.contracts.show', [$tenant, $payment->contract]) }}" class="hover:underline"><bdi>{{ $payment->contract->contract_number }}</bdi></a>@else رصيد سابق @endif</td>
                             <td class="font-bold text-green-600">{{ number_format((int) $payment->amount, 0) }} د.ع</td>
                             <td>{{ $payment->method->label() }}</td>
                             <td>{{ $payment->paid_at->format('Y-m-d H:i') }}</td>
-                            <td><span class="tenant-badge bg-green-100 text-green-700">{{ $payment->status->label() }}</span></td>
+                            <td>@include('partials.payment-status', ['status' => $payment->status])</td>
+                            <td><a href="{{ route('tenant.payments.receipt', [$tenant, $payment]) }}" target="_blank" class="tenant-btn-outline !px-3 !py-1.5 text-xs">طباعة الوصل</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="py-12 text-center text-gray-400">لا توجد مدفوعات</td></tr>
+                        <tr><td colspan="8" class="py-12 text-center text-gray-400">لا توجد مدفوعات</td></tr>
                     @endforelse
                 </tbody>
             </table>

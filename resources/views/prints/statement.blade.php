@@ -110,7 +110,7 @@
     </div>
 
     <div class="balance-box">
-        الرصيد المتبقي (بالأجل):
+        الرصيد المتبقي:
         <strong>{{ $balance }}</strong>
     </div>
 
@@ -119,8 +119,8 @@
             <tr>
                 <th>التاريخ</th>
                 <th>الوصف</th>
-                <th>شراء (مدين)</th>
-                <th>دفعة (دائن)</th>
+                <th>مدين</th>
+                <th>دائن</th>
                 <th>الرصيد</th>
             </tr>
         </thead>

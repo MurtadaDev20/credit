@@ -55,6 +55,8 @@
                     $links = [
                         ['route' => 'tenant.dashboard', 'label' => 'لوحة التحكم'],
                         ['route' => 'tenant.customers.index', 'label' => 'العملاء'],
+                        ['route' => 'tenant.contracts.index', 'label' => 'العقود'],
+                        ['route' => 'tenant.installments.index', 'label' => 'الأقساط المستحقة'],
                         ['route' => 'tenant.payments.index', 'label' => 'المدفوعات'],
                         ['route' => 'tenant.reports.index', 'label' => 'التقارير'],
                     ];

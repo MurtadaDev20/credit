@@ -1,0 +1,52 @@
+<?php
+
+// The app has no English fallback: a rule missing here is shown to users as its raw key.
+return [
+    'accepted' => 'يجب الموافقة على :attribute.',
+    'after' => 'حقل :attribute يجب أن يكون بعد :date.',
+    'after_or_equal' => 'حقل :attribute يجب ألا يكون قبل :date.',
+    'alpha_dash' => 'حقل :attribute يقبل الحروف والأرقام والشرطات فقط.',
+    'before' => 'حقل :attribute يجب أن يكون قبل :date.',
+    'before_or_equal' => 'حقل :attribute يجب ألا يكون بعد :date.',
+    'current_password' => 'كلمة المرور الحالية غير صحيحة.',
+    'different' => 'يجب أن يختلف :attribute عن :other.',
+    'digits' => 'حقل :attribute يجب أن يتكون من :digits رقم.',
+    'image' => 'حقل :attribute يجب أن يكون صورة.',
+    'mimes' => 'حقل :attribute يجب أن يكون ملفاً من نوع: :values.',
+    'regex' => 'صيغة :attribute غير صحيحة.',
+    'required_if' => 'حقل :attribute مطلوب.',
+    'same' => 'حقل :attribute غير مطابق.',
+    'url' => 'حقل :attribute يجب أن يكون رابطاً صحيحاً.',
+    'array' => 'حقل :attribute يجب أن يكون قائمة.',
+    'boolean' => 'حقل :attribute يجب أن يكون نعم أو لا.',
+    'confirmed' => 'تأكيد :attribute غير مطابق.',
+    'date' => 'حقل :attribute ليس تاريخاً صحيحاً.',
+    'date_format' => 'حقل :attribute ليس تاريخاً صحيحاً.',
+    'email' => 'حقل :attribute يجب أن يكون بريداً إلكترونياً صحيحاً.',
+    'enum' => 'القيمة المختارة في :attribute غير صحيحة.',
+    'exists' => 'القيمة المختارة في :attribute غير صحيحة.',
+    'in' => 'القيمة المختارة في :attribute غير صحيحة.',
+    'integer' => 'حقل :attribute يجب أن يكون رقماً صحيحاً بلا كسور.',
+    'max' => [
+        'array' => 'حقل :attribute يجب ألا يزيد عن :max عنصر.',
+        'numeric' => 'حقل :attribute يجب ألا يزيد عن :max.',
+        'string' => 'حقل :attribute يجب ألا يزيد عن :max حرف.',
+    ],
+    'min' => [
+        'array' => 'حقل :attribute يجب ألا يقل عن :min عنصر.',
+        'numeric' => 'حقل :attribute يجب ألا يقل عن :min.',
+        'string' => 'حقل :attribute يجب ألا يقل عن :min حرف.',
+    ],
+    'numeric' => 'حقل :attribute يجب أن يكون رقماً.',
+    'required' => 'حقل :attribute مطلوب.',
+    'required_with' => 'حقل :attribute مطلوب.',
+    'string' => 'حقل :attribute يجب أن يكون نصاً.',
+    'unique' => 'قيمة :attribute مستخدمة مسبقاً.',
+
+    'attributes' => [
+        'email' => 'البريد الإلكتروني',
+        'name' => 'الاسم',
+        'password' => 'كلمة المرور',
+        'phone' => 'الهاتف',
+    ],
+];

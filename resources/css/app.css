@@ -64,6 +64,12 @@
                dark:focus:border-brand-accent dark:focus:ring-brand-accent/20;
     }
 
+    /* The forms plugin draws the arrow on the right, on top of right-to-left text. */
+    select.tenant-input {
+        @apply pl-9 pr-4;
+        background-position: left 0.5rem center;
+    }
+
     .tenant-label {
         @apply mb-1.5 block text-sm font-semibold text-brand-800 dark:text-gray-200;
     }
