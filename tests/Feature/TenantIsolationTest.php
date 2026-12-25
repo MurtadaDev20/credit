@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\CustomerAuthService;
+use App\Services\DebtLedgerService;
 use App\Services\UserAccountService;
 use App\Support\TenantManager;
 use Illuminate\Testing\TestResponse;
@@ -98,11 +99,11 @@ class TenantIsolationTest extends TestCase
 
         $this->postJson('/api/v1/market-a/payments', ['customer_id' => $this->customerB->id, 'amount' => 100, 'method' => 'cash'])
             ->assertJsonValidationErrors('customer_id');
-        $this->postJson('/api/v1/market-a/invoices', [
-            'customer_id' => $this->customerB->id,
-            'type' => 'cash',
-            'items' => [['description' => 'x', 'quantity' => 1, 'unit_price' => 1]],
-        ])->assertJsonValidationErrors('customer_id');
+
+        app(DebtLedgerService::class)->addPurchase([
+            'tenant_id' => $this->customerA->tenant_id, 'customer_id' => $this->customerA->id, 'description' => 'x',
+            'quantity' => 1, 'unit_price' => 100, 'transaction_date' => today(),
+        ]);
         $this->postJson('/api/v1/market-a/payments', ['customer_id' => $this->customerA->id, 'amount' => 100, 'method' => 'cash'])
             ->assertCreated();
     }

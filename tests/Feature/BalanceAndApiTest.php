@@ -4,12 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\DebtTransaction;
-use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\DebtLedgerService;
-use App\Services\InvoiceService;
-use App\Services\PaymentService;
+use App\Services\InstallmentPaymentService;
 use App\Services\UserAccountService;
 use Tests\TestCase;
 
@@ -36,50 +35,16 @@ class BalanceAndApiTest extends TestCase
         $this->actingAs($this->owner);
     }
 
-    public function test_invoice_debt_survives_later_purchases_and_payments(): void
+    public function test_editing_a_purchase_updates_the_balance_and_statement(): void
     {
-        $this->invoice(100000);
-        $this->purchase(5000);
-        $this->assertBalance(105000);
-
-        app(DebtLedgerService::class)->addPayment([
-            'tenant_id' => $this->market->id, 'customer_id' => $this->customer->id, 'amount' => 20000, 'method' => 'cash',
-        ]);
-        $this->assertBalance(85000);
-    }
-
-    public function test_editing_a_purchase_keeps_invoice_debt(): void
-    {
-        $this->invoice(100000);
         $purchase = $this->purchase(5000);
+        $this->purchase(1000);
+        $this->pay(2000);
 
         app(DebtLedgerService::class)->updatePurchase($purchase, ['description' => 'x', 'quantity' => 2, 'unit_price' => 4000]);
 
-        $this->assertBalance(108000);
-    }
-
-    public function test_overpaid_money_is_not_lost_on_the_next_purchase(): void
-    {
-        $this->pay(30000);
-        $this->assertBalance(-30000);
-
-        $this->purchase(5000);
-        $this->assertBalance(-25000);
-    }
-
-    public function test_cancelling_an_invoice_or_payment_restores_the_balance_once(): void
-    {
-        $invoice = $this->invoice(100000);
-        $payment = $this->pay(40000);
-        $this->assertBalance(60000);
-
-        app(PaymentService::class)->cancel($payment);
-        app(PaymentService::class)->cancel($payment);
-        $this->assertBalance(100000);
-
-        app(InvoiceService::class)->cancel($invoice);
-        app(InvoiceService::class)->cancel($invoice->fresh());
-        $this->assertBalance(0);
+        $this->assertBalance(7000);
+        $this->assertSame([8000, 9000, 7000], $this->customer->ledgerEntries()->orderBy('id')->pluck('balance_after')->map(fn ($b) => (int) $b)->all());
     }
 
     public function test_reports_can_be_exported(): void
@@ -95,7 +60,7 @@ class BalanceAndApiTest extends TestCase
 
     public function test_api_single_record_endpoints_work(): void
     {
-        $invoice = $this->invoice(100000);
+        $this->purchase(100000);
         $payment = $this->pay(40000);
         $this->withToken($this->owner->createToken('t')->plainTextToken);
         $api = '/api/v1/market-a';
@@ -103,14 +68,12 @@ class BalanceAndApiTest extends TestCase
         $this->getJson("{$api}/customers/{$this->customer->id}")->assertOk()->assertJsonPath('data.balance', 60000);
         $this->putJson("{$api}/customers/{$this->customer->id}", ['name' => 'New name', 'phone' => '07900000000'])
             ->assertOk()->assertJsonPath('data.name', 'New name');
-        $this->getJson("{$api}/invoices/{$invoice->id}")->assertOk()->assertJsonPath('data.id', $invoice->id);
+        $this->getJson("{$api}/invoices")->assertNotFound();
         $this->getJson("{$api}/payments/{$payment->id}")->assertOk()->assertJsonPath('data.id', $payment->id);
 
         $this->deleteJson("{$api}/payments/{$payment->id}")->assertOk();
-        $this->deleteJson("{$api}/payments/{$payment->id}")->assertOk();
+        $this->deleteJson("{$api}/payments/{$payment->id}")->assertUnprocessable();
         $this->assertBalance(100000);
-        $this->deleteJson("{$api}/invoices/{$invoice->id}")->assertOk();
-        $this->assertBalance(0);
     }
 
     public function test_api_does_not_expose_records_of_another_market(): void
@@ -146,15 +109,6 @@ class BalanceAndApiTest extends TestCase
         $this->putJson("{$api}/customers/{$this->customer->id}", ['status' => 'nope'])->assertJsonValidationErrors('status');
         $this->postJson("{$api}/payments", ['customer_id' => $this->customer->id, 'amount' => 1, 'method' => 'nope'])
             ->assertJsonValidationErrors('method');
-        $this->postJson("{$api}/invoices", ['type' => 'nope'])->assertJsonValidationErrors('type');
-    }
-
-    private function invoice(int $amount): Invoice
-    {
-        return app(InvoiceService::class)->create(
-            ['tenant_id' => $this->market->id, 'customer_id' => $this->customer->id, 'type' => 'credit'],
-            [['description' => 'item', 'quantity' => 1, 'unit_price' => $amount]],
-        );
     }
 
     private function purchase(int $amount): DebtTransaction
@@ -169,11 +123,9 @@ class BalanceAndApiTest extends TestCase
         ]);
     }
 
-    private function pay(int $amount)
+    private function pay(int $amount): Payment
     {
-        return app(PaymentService::class)->create([
-            'tenant_id' => $this->market->id, 'customer_id' => $this->customer->id, 'amount' => $amount, 'method' => 'cash',
-        ]);
+        return app(InstallmentPaymentService::class)->payLegacy($this->customer, $amount);
     }
 
     /** The stored balance and the last statement line must always agree. */

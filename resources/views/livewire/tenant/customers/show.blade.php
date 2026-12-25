@@ -151,15 +151,15 @@
         {{-- دفعة --}}
         <div class="tenant-card !p-3 sm:!p-4">
             <h3 class="tenant-section-title mb-2 text-sm sm:text-base">تسجيل دفعة</h3>
-            @if($displayBalance > 0)
-                <p class="mb-2 text-xs text-brand-600 dark:text-gray-400">الحد الأقصى: <strong>{{ number_format($displayBalance, 0) }} د.ع</strong></p>
+            @if($legacyBalance > 0)
+                <p class="mb-2 text-xs text-brand-600 dark:text-gray-400">الحد الأقصى: <strong>{{ number_format($legacyBalance, 0) }} د.ع</strong></p>
             @else
                 <p class="mb-2 text-xs text-amber-700 dark:text-amber-400">لا يوجد رصيد متبقي لتسجيل دفعة.</p>
             @endif
             <form wire:submit.prevent="addPayment" class="space-y-2">
                 <div>
                     <label class="tenant-label !mb-1 text-xs">المبلغ (د.ع) *</label>
-                    <input type="number" wire:model="payment_amount" class="tenant-input !py-2 text-sm" placeholder="50000" step="1" min="1" @if($displayBalance > 0) max="{{ $displayBalance }}" @endif>
+                    <input type="number" wire:model="payment_amount" class="tenant-input !py-2 text-sm" placeholder="50000" step="1" min="1" @if($legacyBalance > 0) max="{{ $legacyBalance }}" @endif>
                     @error('payment_amount')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>

@@ -12,6 +12,11 @@ class PaymentPolicy
         return $user->isMarketOwner();
     }
 
+    public function cancel(User $user, Payment $payment): bool
+    {
+        return $user->isMarketOwner() && $user->tenant_id === $payment->tenant_id;
+    }
+
     public function view(User $user, Payment $payment): bool
     {
         if ($user->isMarketOwner()) {

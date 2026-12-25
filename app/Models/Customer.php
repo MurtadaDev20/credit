@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CustomerStatus;
+use App\Enums\PaymentStatus;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -43,13 +44,34 @@ class Customer extends Model
         return $this->hasOne(User::class, 'customer_id');
     }
 
-    /**
-     * The ledger is the only source of the balance: purchases, invoices, payments and
-     * cancellations all post to it. A negative balance is money the customer overpaid.
-     */
+    /** Open debt from before installments: old purchases less the payments made outside any contract. */
+    public function legacyBalance(): int
+    {
+        $purchases = (int) $this->debtTransactions()->sum('total');
+        $paid = (float) $this->payments()
+            ->where('status', PaymentStatus::Completed)
+            ->whereNull('installment_contract_id')
+            ->sum('amount');
+
+        return max($purchases - (int) round($paid), 0);
+    }
+
+    /** What is left to pay on active contracts. */
+    public function installmentsBalance(): int
+    {
+        return (int) $this->installments()->unpaid()->sum('amount')
+            - (int) $this->installments()->unpaid()->sum('paid_amount');
+    }
+
+    /** The only place that decides how much the customer owes. */
+    public function calculatedBalance(): int
+    {
+        return $this->legacyBalance() + $this->installmentsBalance();
+    }
+
     public function recalculateBalance(): void
     {
-        $balance = (int) round((float) $this->ledgerEntries()->sum('debit') - (float) $this->ledgerEntries()->sum('credit'));
+        $balance = $this->calculatedBalance();
 
         // Written directly: update() would skip the write if this instance holds an outdated balance.
         $this->newQuery()->whereKey($this->getKey())->update(['balance' => $balance]);

@@ -9,6 +9,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\DebtLedgerService;
+use App\Services\InstallmentPaymentService;
 use App\Services\TenantService;
 use App\Services\UserAccountService;
 use Illuminate\Database\Seeder;
@@ -122,7 +123,7 @@ class DemoUsersSeeder extends Seeder
         $ledger->addPurchase([...$ids, 'description' => 'مشتريات تجريبية', 'quantity' => 1, 'unit_price' => $data['purchase'], 'transaction_date' => today()]);
 
         if ($data['payment'] > 0) {
-            $ledger->addPayment([...$ids, 'amount' => $data['payment'], 'method' => 'cash']);
+            app(InstallmentPaymentService::class)->payLegacy($customer, $data['payment']);
         }
     }
 

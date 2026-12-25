@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CustomerController;
-use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Middleware\EnsureTenantIsActive;
 use App\Http\Middleware\EnsureTenantUser;
@@ -24,6 +23,5 @@ Route::prefix('v1/{tenant:slug}')
     ->scopeBindings()
     ->group(function () {
         Route::apiResource('customers', CustomerController::class);
-        Route::apiResource('invoices', InvoiceController::class)->except(['update']);
         Route::apiResource('payments', PaymentController::class)->except(['update']);
     });

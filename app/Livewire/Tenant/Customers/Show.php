@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\DebtTransaction;
 use App\Models\Tenant;
 use App\Services\DebtLedgerService;
+use App\Services\InstallmentPaymentService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,6 +25,8 @@ class Show extends Component
     public Customer $customer;
 
     public int $displayBalance = 0;
+
+    public int $legacyBalance = 0;
 
     /** @var array<int, array{description: string, quantity: string, unit_price: string, total: int}> */
     public array $items = [];
@@ -64,13 +67,14 @@ class Show extends Component
         $this->customer = Customer::query()
             ->whereKey($customer->getKey())
             ->with([
-                'ledgerEntries' => fn ($q) => $q->orderByDesc('created_at'),
+                'ledgerEntries' => fn ($q) => $q->orderByDesc('created_at')->orderByDesc('id'),
                 'debtTransactions' => fn ($q) => $q->orderByDesc('transaction_date'),
                 'user',
             ])
             ->firstOrFail();
 
         $this->displayBalance = (int) $this->customer->balance;
+        $this->legacyBalance = $this->customer->legacyBalance();
     }
 
     #[Computed]
@@ -217,7 +221,7 @@ class Show extends Component
         $this->showEditHistory = ! $this->showEditHistory;
     }
 
-    public function addPayment(DebtLedgerService $service): void
+    public function addPayment(InstallmentPaymentService $service): void
     {
         $this->authorize('create', \App\Models\Payment::class);
 
@@ -232,32 +236,14 @@ class Show extends Component
 
         $amount = (int) $data['payment_amount'];
 
-        if ($this->displayBalance <= 0) {
-            $message = 'لا يوجد رصيد متبقي لتسجيل دفعة.';
+        try {
+            $service->payLegacy($this->customer, $amount, notes: $data['payment_notes']);
+        } catch (ValidationException $exception) {
+            $message = $exception->validator->errors()->first();
 
             $this->toastError($message);
-            throw ValidationException::withMessages([
-                'payment_amount' => $message,
-            ]);
+            throw ValidationException::withMessages(['payment_amount' => $message]);
         }
-
-        if ($amount > $this->displayBalance) {
-            $message = 'المبلغ ('.number_format($amount, 0).' د.ع) أكبر من الرصيد المتبقي ('.number_format($this->displayBalance, 0).' د.ع).';
-
-            $this->toastError($message);
-            throw ValidationException::withMessages([
-                'payment_amount' => $message,
-            ]);
-        }
-
-        $service->addPayment([
-            'tenant_id' => $this->tenant->id,
-            'customer_id' => $this->customer->id,
-            'amount' => $amount,
-            'method' => 'cash',
-            'notes' => $data['payment_notes'],
-            'paid_at' => now(),
-        ]);
 
         $this->loadCustomer($this->customer);
         $this->reset(['payment_amount', 'payment_notes']);

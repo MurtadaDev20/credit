@@ -6,21 +6,19 @@ use App\Enums\LedgerEntryType;
 use App\Models\Customer;
 use App\Models\DebtTransaction;
 use App\Models\LedgerEntry;
-use App\Models\Payment;
-use App\Repositories\PaymentRepository;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class DebtLedgerService
 {
     public function __construct(
         protected AuditLogService $audit,
-        protected LedgerService $ledger,
+        protected CustomerLedgerService $ledger,
     ) {}
 
     public function addPurchase(array $data): DebtTransaction
     {
         return DB::transaction(function () use ($data) {
+            $customer = $this->ledger->lockCustomer($data['customer_id'], $data['tenant_id']);
             $total = (int) round((float) $data['quantity'] * (float) $data['unit_price']);
 
             $transaction = DebtTransaction::query()->create([
@@ -29,52 +27,22 @@ class DebtLedgerService
                 'created_by' => auth()->id(),
             ]);
 
-            $customer = Customer::query()->findOrFail($data['customer_id']);
-
-            $this->ledger->createEntry($customer, LedgerEntryType::Invoice, debit: $total, description: 'شراء: '.$data['description'], reference: $transaction);
+            $this->ledger->post($customer, [[
+                'type' => LedgerEntryType::Invoice,
+                'debit' => $total,
+                'description' => 'شراء: '.$data['description'],
+                'reference' => $transaction,
+            ]]);
             $this->audit->log('debt.purchase.created', $transaction);
 
             return $transaction;
         });
     }
 
-    public function addPayment(array $data): Payment
-    {
-        return DB::transaction(function () use ($data) {
-            $customer = Customer::query()->findOrFail($data['customer_id']);
-            $amount = (int) $data['amount'];
-            $balance = (int) $customer->fresh()->balance;
-
-            if ($balance <= 0) {
-                throw ValidationException::withMessages([
-                    'amount' => 'لا يوجد رصيد متبقي لتسجيل دفعة.',
-                ]);
-            }
-
-            if ($amount > $balance) {
-                throw ValidationException::withMessages([
-                    'amount' => 'المبلغ ('.number_format($amount, 0).' د.ع) أكبر من الرصيد المتبقي ('.number_format($balance, 0).' د.ع).',
-                ]);
-            }
-
-            $payment = Payment::query()->create([
-                ...$data,
-                'payment_number' => app(PaymentRepository::class)->nextNumber($data['tenant_id']),
-                'status' => 'completed',
-                'created_by' => auth()->id(),
-                'paid_at' => $data['paid_at'] ?? now(),
-            ]);
-
-            $this->ledger->createEntry($customer, LedgerEntryType::Payment, credit: $amount, description: 'دفعة: '.$payment->payment_number, reference: $payment);
-            $this->audit->log('payment.created', $payment);
-
-            return $payment;
-        });
-    }
-
     public function updatePurchase(DebtTransaction $transaction, array $data): DebtTransaction
     {
         return DB::transaction(function () use ($transaction, $data) {
+            $customer = $this->ledger->lockCustomer($transaction->customer_id, $transaction->tenant_id);
             $old = [
                 'description' => $transaction->description,
                 'quantity' => (float) $transaction->quantity,
@@ -95,8 +63,6 @@ class DebtLedgerService
                 'notes' => $data['notes'] ?? $transaction->notes,
             ]);
 
-            $customer = Customer::query()->findOrFail($transaction->customer_id);
-
             LedgerEntry::query()
                 ->where('reference_type', $transaction->getMorphClass())
                 ->where('reference_id', $transaction->id)
@@ -105,8 +71,7 @@ class DebtLedgerService
                     'description' => 'شراء: '.$data['description'],
                 ]);
 
-            $customer->recalculateBalance();
-            $this->rebuildLedgerBalances($customer);
+            $this->ledger->rebuild($customer);
 
             $this->audit->log('debt.purchase.updated', $transaction, [
                 'old' => $old,
@@ -123,26 +88,12 @@ class DebtLedgerService
         });
     }
 
-    public function rebuildLedgerBalances(Customer $customer): void
-    {
-        $running = 0;
-
-        LedgerEntry::query()
-            ->where('customer_id', $customer->id)
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->get()
-            ->each(function (LedgerEntry $entry) use (&$running) {
-                $running += (int) $entry->debit - (int) $entry->credit;
-                $entry->update(['balance_after' => $running]);
-            });
-    }
-
     public function getStatement(Customer $customer)
     {
         return LedgerEntry::query()
             ->where('customer_id', $customer->id)
             ->orderBy('created_at')
+            ->orderBy('id')
             ->get();
     }
 
