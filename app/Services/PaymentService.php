@@ -48,6 +48,10 @@ class PaymentService
     public function cancel(Payment $payment): Payment
     {
         return DB::transaction(function () use ($payment) {
+            if ($payment->status === PaymentStatus::Cancelled) {
+                return $payment;
+            }
+
             $payment->update(['status' => PaymentStatus::Cancelled]);
 
             $this->ledgerService->recordAdjustment(

@@ -40,7 +40,7 @@ class Markets extends Component
             }
 
             if ($this->accounts->count() === 1) {
-                $this->enter($this->accounts->first()->id);
+                $this->enter($this->accounts->first()->id, $auth);
 
                 return;
             }
@@ -56,7 +56,7 @@ class Markets extends Component
             return;
         }
 
-        $this->accounts = $auth->accessibleAccountsForPhone($user->phone);
+        $this->accounts = $auth->switchableAccounts($user);
         $this->pickingAfterLogin = false;
 
         if ($this->accounts->count() === 1 && $user->tenant_id === $this->accounts->first()->tenant_id) {
@@ -77,7 +77,7 @@ class Markets extends Component
                 abort(403);
             }
 
-            $allowed = $auth->accessibleAccountsForPhone($user->phone)->pluck('id');
+            $allowed = $auth->switchableAccounts($user)->pluck('id');
             if (! $allowed->contains($userId)) {
                 abort(403);
             }

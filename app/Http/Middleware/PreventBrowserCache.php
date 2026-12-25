@@ -12,10 +12,13 @@ class PreventBrowserCache
     {
         $response = $next($request);
 
-        return $response->withHeaders([
+        // Set through the header bag: file downloads (e.g. Excel) have no withHeaders() method.
+        $response->headers->add([
             'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
             'Pragma' => 'no-cache',
             'Expires' => '0',
         ]);
+
+        return $response;
     }
 }

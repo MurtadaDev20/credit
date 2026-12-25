@@ -43,11 +43,17 @@ class Customer extends Model
         return $this->hasOne(User::class, 'customer_id');
     }
 
+    /**
+     * The ledger is the only source of the balance: purchases, invoices, payments and
+     * cancellations all post to it. A negative balance is money the customer overpaid.
+     */
     public function recalculateBalance(): void
     {
-        $purchases = (int) $this->debtTransactions()->sum('total');
-        $paid = (int) $this->payments()->where('status', 'completed')->sum('amount');
-        $this->update(['balance' => max($purchases - $paid, 0)]);
+        $balance = (int) round((float) $this->ledgerEntries()->sum('debit') - (float) $this->ledgerEntries()->sum('credit'));
+
+        // Written directly: update() would skip the write if this instance holds an outdated balance.
+        $this->newQuery()->whereKey($this->getKey())->update(['balance' => $balance]);
+        $this->setAttribute('balance', $balance)->syncOriginalAttribute('balance');
     }
 
     public function invoices(): HasMany

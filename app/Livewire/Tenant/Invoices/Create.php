@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Tenant;
 use App\Services\InvoiceService;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -64,7 +65,7 @@ class Create extends Component
     public function save(InvoiceService $invoiceService): void
     {
         $this->validate([
-            'customer_id' => ['required', 'exists:customers,id'],
+            'customer_id' => ['required', Rule::exists('customers', 'id')->where('tenant_id', $this->tenant->id)],
             'type' => ['required', 'in:cash,credit,mixed'],
             'due_date' => ['nullable', 'date'],
             'discount_amount' => ['nullable', 'numeric', 'min:0'],

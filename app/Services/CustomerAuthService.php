@@ -43,6 +43,35 @@ class CustomerAuthService
     }
 
     /**
+     * Remember which accounts the visitor proved the password for in this session.
+     *
+     * @param  iterable<int>  $userIds
+     */
+    public function rememberVerifiedAccounts(iterable $userIds): void
+    {
+        session(['portal_verified_user_ids' => collect($userIds)->values()->all()]);
+    }
+
+    /**
+     * Accounts the user may switch to. A shared phone number is not proof of ownership:
+     * any market can register any number, so only password-verified accounts qualify.
+     *
+     * @return Collection<int, User>
+     */
+    public function switchableAccounts(User $user): Collection
+    {
+        $verified = session('portal_verified_user_ids', []);
+
+        if (! in_array($user->id, $verified, true)) {
+            $verified = [$user->id];
+        }
+
+        return $this->accessibleAccountsForPhone((string) $user->phone)
+            ->whereIn('id', $verified)
+            ->values();
+    }
+
+    /**
      * @return array{user: User, tenant: \App\Models\Tenant}
      */
     public function authenticate(string $phone, string $password, ?int $tenantId = null): array

@@ -27,7 +27,7 @@ class GlobalLogin extends Component
             return;
         }
 
-        $accounts = $auth->accessibleAccountsForPhone($user->phone);
+        $accounts = $auth->switchableAccounts($user);
 
         if ($accounts->count() > 1) {
             $this->redirect(route('portal.markets'), navigate: true);
@@ -62,6 +62,7 @@ class GlobalLogin extends Component
         }
 
         RateLimiter::clear($key);
+        $auth->rememberVerifiedAccounts($matches->pluck('id'));
 
         if ($matches->count() === 1) {
             $user = $matches->first();

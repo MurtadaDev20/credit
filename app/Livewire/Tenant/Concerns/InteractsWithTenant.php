@@ -15,6 +15,12 @@ trait InteractsWithTenant
         app(TenantManager::class)->set($tenant);
     }
 
+    /** mount() only runs on first load; restore the tenant scope on every later update. */
+    public function hydrateInteractsWithTenant(): void
+    {
+        app(TenantManager::class)->set($this->tenant);
+    }
+
     protected function tenantRoute(string $name, array $parameters = []): string
     {
         return route($name, array_merge(['tenant' => $this->tenant->slug], $parameters));

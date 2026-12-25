@@ -13,7 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class DebtLedgerService
 {
-    public function __construct(protected AuditLogService $audit) {}
+    public function __construct(
+        protected AuditLogService $audit,
+        protected LedgerService $ledger,
+    ) {}
 
     public function addPurchase(array $data): DebtTransaction
     {
@@ -27,9 +30,8 @@ class DebtLedgerService
             ]);
 
             $customer = Customer::query()->findOrFail($data['customer_id']);
-            $customer->recalculateBalance();
 
-            $this->recordLedger($customer, LedgerEntryType::Invoice, $total, 0, 'شراء: '.$data['description'], $transaction);
+            $this->ledger->createEntry($customer, LedgerEntryType::Invoice, debit: $total, description: 'شراء: '.$data['description'], reference: $transaction);
             $this->audit->log('debt.purchase.created', $transaction);
 
             return $transaction;
@@ -63,9 +65,7 @@ class DebtLedgerService
                 'paid_at' => $data['paid_at'] ?? now(),
             ]);
 
-            $customer->recalculateBalance();
-
-            $this->recordLedger($customer, LedgerEntryType::Payment, 0, $amount, 'دفعة: '.$payment->payment_number, $payment);
+            $this->ledger->createEntry($customer, LedgerEntryType::Payment, credit: $amount, description: 'دفعة: '.$payment->payment_number, reference: $payment);
             $this->audit->log('payment.created', $payment);
 
             return $payment;
@@ -134,23 +134,8 @@ class DebtLedgerService
             ->get()
             ->each(function (LedgerEntry $entry) use (&$running) {
                 $running += (int) $entry->debit - (int) $entry->credit;
-                $entry->update(['balance_after' => max($running, 0)]);
+                $entry->update(['balance_after' => $running]);
             });
-    }
-
-    protected function recordLedger(Customer $customer, LedgerEntryType $type, int $debit, int $credit, string $description, $reference): LedgerEntry
-    {
-        return LedgerEntry::query()->create([
-            'tenant_id' => $customer->tenant_id,
-            'customer_id' => $customer->id,
-            'type' => $type,
-            'reference_type' => $reference->getMorphClass(),
-            'reference_id' => $reference->id,
-            'debit' => $debit,
-            'credit' => $credit,
-            'balance_after' => (int) $customer->fresh()->balance,
-            'description' => $description,
-        ]);
     }
 
     public function getStatement(Customer $customer)
