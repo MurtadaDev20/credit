@@ -3,14 +3,16 @@
 namespace App\Filament\Admin\Widgets;
 
 use App\Filament\Admin\Resources\TenantResource;
+use App\Models\Installment;
 use App\Models\Tenant;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
+use Illuminate\Database\Eloquent\Builder;
 
-class TopMarketsByDebtWidget extends BaseWidget
+class TopMarketsByRemainingWidget extends BaseWidget
 {
-    protected static ?string $heading = 'أعلى الأسواق ديوناً';
+    protected static ?string $heading = 'أعلى الأسواق بالمبلغ المتبقي';
 
     protected static ?int $sort = 3;
 
@@ -26,9 +28,15 @@ class TopMarketsByDebtWidget extends BaseWidget
         return $table
             ->query(
                 Tenant::query()
-                    ->withCount('customers')
-                    ->withSum('customers', 'balance')
-                    ->orderByDesc('customers_sum_balance')
+                    ->withSum(['customers as remaining_total' => fn (Builder $customers) => $customers->where('balance', '>', 0)], 'balance')
+                    ->selectSub(
+                        Installment::query()
+                            ->overdue()
+                            ->whereColumn('installments.tenant_id', 'tenants.id')
+                            ->selectRaw('sum(amount - paid_amount)'),
+                        'overdue_total',
+                    )
+                    ->orderByDesc('remaining_total')
                     ->limit(8)
             )
             ->paginated(false)
@@ -38,15 +46,17 @@ class TopMarketsByDebtWidget extends BaseWidget
                     ->searchable(false)
                     ->sortable(false),
 
-                Tables\Columns\TextColumn::make('customers_count')
-                    ->label('العملاء')
-                    ->alignCenter(),
-
-                Tables\Columns\TextColumn::make('customers_sum_balance')
-                    ->label('إجمالي الديون')
+                Tables\Columns\TextColumn::make('remaining_total')
+                    ->label('إجمالي المتبقي')
+                    ->default(0)
                     ->formatStateUsing(fn ($state): string => number_format((int) $state, 0).' د.ع')
-                    ->color('danger')
                     ->weight('bold'),
+
+                Tables\Columns\TextColumn::make('overdue_total')
+                    ->label('المتأخر')
+                    ->default(0)
+                    ->formatStateUsing(fn ($state): string => number_format((int) $state, 0).' د.ع')
+                    ->color('danger'),
 
                 Tables\Columns\TextColumn::make('status')
                     ->label('الحالة')

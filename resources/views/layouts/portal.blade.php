@@ -11,7 +11,7 @@
     @livewireStyles
 </head>
 <body class="min-h-screen overflow-x-hidden bg-brand-50 dark:bg-gray-950">
-    <header class="tenant-header !static">
+    <header class="tenant-header !static !h-auto !py-3">
         <div class="mx-auto flex w-full max-w-4xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h1 class="tenant-header-title">{{ $tenant->name }}</h1>
             <div class="flex flex-wrap items-center gap-2">
@@ -24,6 +24,7 @@
                         class="tenant-btn-outline !py-2 !px-3 text-xs">
                     <span x-text="dark ? '☀️' : '🌙'"></span>
                 </button>
+                <a href="{{ route('portal.dashboard', $tenant) }}" class="tenant-btn-outline text-xs">الرئيسية</a>
                 <a href="{{ route('portal.statement', $tenant) }}" class="tenant-btn-outline text-xs">كشف الحساب</a>
                 <form method="POST" action="{{ route('portal.logout', $tenant) }}">@csrf<button class="tenant-btn-outline text-xs">خروج</button></form>
             </div>

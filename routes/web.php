@@ -11,6 +11,7 @@ use App\Http\Middleware\IdentifyTenant;
 use App\Http\Middleware\SetPermissionsTeamId;
 use App\Livewire\Portal\Auth\GlobalLogin as PortalGlobalLogin;
 use App\Livewire\Portal\Auth\Login as PortalLogin;
+use App\Livewire\Portal\Contracts\Show as PortalContractShow;
 use App\Livewire\Portal\Dashboard as PortalDashboard;
 use App\Livewire\Portal\Markets as PortalMarkets;
 use App\Livewire\Portal\Statement as PortalStatement;
@@ -98,6 +99,7 @@ Route::prefix('portal/{tenant:slug}')->middleware([IdentifyTenant::class])->grou
         Route::middleware(ForcePasswordChange::class)->group(function () {
             Route::redirect('/', 'dashboard');
             Route::get('dashboard', PortalDashboard::class)->name('portal.dashboard');
+            Route::get('contracts/{contract}', PortalContractShow::class)->name('portal.contracts.show');
             Route::get('statement', PortalStatement::class)->name('portal.statement');
             Route::get('statement/print', [ExportController::class, 'portalStatementPrint'])->name('portal.statement.print');
         });

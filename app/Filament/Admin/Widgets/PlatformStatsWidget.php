@@ -40,19 +40,19 @@ class PlatformStatsWidget extends BaseWidget
                 ->color('warning'),
 
             Stat::make('إجمالي العملاء', number_format($stats['total_customers']))
-                ->description('مدينون: '.$stats['customers_with_debt'].' | جدد هذا الشهر: '.$stats['new_customers_month'])
+                ->description('عليهم متبقٍ: '.$stats['customers_with_balance'].' | جدد هذا الشهر: '.$stats['new_customers_month'])
                 ->descriptionIcon('heroicon-m-users')
                 ->color('info'),
 
-            Stat::make('إجمالي الديون', number_format($stats['total_debt']).' د.ع')
-                ->description('متوسط الدين: '.number_format($stats['avg_debt']).' د.ع')
+            Stat::make('إجمالي المتبقي', number_format($stats['total_remaining']).' د.ع')
+                ->description('عقود نشطة: '.number_format($stats['active_contracts']))
                 ->descriptionIcon('heroicon-m-banknotes')
-                ->color('danger'),
+                ->color('primary'),
 
-            Stat::make('مشتريات اليوم', number_format($stats['purchases_today']).' د.ع')
-                ->description('هذا الشهر: '.number_format($stats['purchases_month']).' د.ع')
-                ->descriptionIcon('heroicon-m-shopping-cart')
-                ->color('warning'),
+            Stat::make('المتأخر', number_format($stats['overdue_amount']).' د.ع')
+                ->description('أقساط متأخرة: '.number_format($stats['overdue_count']))
+                ->descriptionIcon('heroicon-m-exclamation-circle')
+                ->color('danger'),
 
             Stat::make('تحصيل اليوم', number_format($stats['collections_today']).' د.ع')
                 ->description('هذا الشهر: '.number_format($stats['collections_month']).' د.ع')

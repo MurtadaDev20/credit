@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CustomerController;
+use App\Http\Controllers\Api\V1\InstallmentContractController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Middleware\EnsureTenantIsActive;
 use App\Http\Middleware\EnsureTenantUser;
@@ -23,5 +24,10 @@ Route::prefix('v1/{tenant:slug}')
     ->scopeBindings()
     ->group(function () {
         Route::apiResource('customers', CustomerController::class);
+        // The parameter name is how scoped bindings find Tenant::installmentContracts().
+        Route::apiResource('contracts', InstallmentContractController::class)
+            ->only(['index', 'store', 'show'])
+            ->parameters(['contracts' => 'installmentContract']);
+        Route::post('contracts/{installmentContract}/cancel', [InstallmentContractController::class, 'cancel'])->name('contracts.cancel');
         Route::apiResource('payments', PaymentController::class)->except(['update']);
     });

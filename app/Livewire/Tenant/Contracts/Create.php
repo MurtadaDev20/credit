@@ -12,13 +12,13 @@ use App\Models\InstallmentContract;
 use App\Models\Tenant;
 use App\Services\InstallmentContractService;
 use App\Services\InstallmentScheduleCalculator;
+use App\Support\ContractRules;
 use App\Support\InstallmentSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -28,8 +28,6 @@ use Throwable;
 class Create extends Component
 {
     use AuthorizesRequests, DispatchesToast, InteractsWithTenant;
-
-    private const MAX_PRICE = 1_000_000_000;
 
     /** Identifies this opened form, so sending it twice cannot save two contracts. */
     #[Locked]
@@ -87,8 +85,8 @@ class Create extends Component
         $data = $this->validate([
             'description' => ['required', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1', 'max:10000'],
-            'unit_price' => ['required', 'integer', 'min:1', 'max:'.self::MAX_PRICE],
-        ], [], $this->attributeNames());
+            'unit_price' => ['required', 'integer', 'min:1', 'max:'.ContractRules::MAX_PRICE],
+        ], [], ContractRules::attributes());
 
         $this->items[] = [
             'description' => $data['description'],
@@ -114,7 +112,7 @@ class Create extends Component
 
         $data = $this->validate($this->contractRules(), [
             'items.required' => 'أضف مادة واحدة على الأقل.',
-        ], $this->attributeNames());
+        ], ContractRules::attributes());
 
         $lock = 'contract-form:'.$this->formToken;
 
@@ -170,7 +168,7 @@ class Create extends Component
             'items', 'items.*.quantity', 'items.*.unit_price', 'markup_type', 'markup_value', 'down_payment',
             'installments_count', 'frequency', 'contract_date', 'first_due_date',
         ])->all();
-        $validator = Validator::make($this->all(), $rules, [], $this->attributeNames());
+        $validator = Validator::make($this->all(), $rules, [], ContractRules::attributes());
 
         if ($validator->fails()) {
             return [null, $validator->errors()->first()];
@@ -202,58 +200,6 @@ class Create extends Component
 
     private function contractRules(): array
     {
-        return [
-            'customer_id' => [
-                'required',
-                'integer',
-                Rule::exists('customers', 'id')->where('tenant_id', $this->tenant->id)->whereNull('deleted_at'),
-            ],
-            'contract_date' => ['required', 'date_format:Y-m-d'],
-            'items' => ['required', 'array', 'max:100'],
-            'items.*.description' => ['required', 'string', 'max:255'],
-            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10000'],
-            'items.*.unit_price' => ['required', 'integer', 'min:1', 'max:'.self::MAX_PRICE],
-            'markup_type' => ['required', Rule::enum(MarkupType::class)],
-            'markup_value' => [
-                Rule::requiredIf($this->markup_type !== MarkupType::None->value),
-                'nullable',
-                'numeric',
-                'min:0',
-                'max:'.($this->markup_type === MarkupType::Percent->value ? 1000 : self::MAX_PRICE),
-            ],
-            'down_payment' => ['nullable', 'integer', 'min:0'],
-            'installments_count' => ['required', 'integer', 'min:1', 'max:'.InstallmentScheduleCalculator::MAX_INSTALLMENTS],
-            'frequency' => ['required', Rule::enum(InstallmentFrequency::class)],
-            'first_due_date' => ['required', 'date_format:Y-m-d'],
-            'guarantor_name' => ['nullable', 'required_with:guarantor_phone,guarantor_address', 'string', 'max:255'],
-            'guarantor_phone' => ['nullable', 'string', 'max:50'],
-            'guarantor_address' => ['nullable', 'string', 'max:255'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-        ];
-    }
-
-    private function attributeNames(): array
-    {
-        return [
-            'customer_id' => 'العميل',
-            'contract_date' => 'تاريخ العقد',
-            'items' => 'المواد',
-            'description' => 'وصف المادة',
-            'quantity' => 'الكمية',
-            'unit_price' => 'السعر',
-            'items.*.description' => 'وصف المادة',
-            'items.*.quantity' => 'الكمية',
-            'items.*.unit_price' => 'السعر',
-            'markup_type' => 'نوع الزيادة',
-            'markup_value' => 'الزيادة',
-            'down_payment' => 'المقدمة',
-            'installments_count' => 'عدد الأقساط',
-            'frequency' => 'الدورية',
-            'first_due_date' => 'تاريخ أول قسط',
-            'guarantor_name' => 'اسم الكفيل',
-            'guarantor_phone' => 'هاتف الكفيل',
-            'guarantor_address' => 'عنوان الكفيل',
-            'notes' => 'الملاحظات',
-        ];
+        return ContractRules::for($this->tenant->id, $this->markup_type);
     }
 }

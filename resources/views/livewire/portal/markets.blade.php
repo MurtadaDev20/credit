@@ -33,7 +33,7 @@
                         <p class="mt-1 text-xs text-gray-500" dir="ltr">{{ $account->phone }}</p>
                     </div>
                     <div class="shrink-0 text-left">
-                        <p class="text-xs text-gray-500">الرصيد</p>
+                        <p class="text-xs text-gray-500">المتبقي</p>
                         <p class="text-lg font-bold {{ $balance > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400' }}">
                             {{ number_format($balance, 0) }} د.ع
                         </p>

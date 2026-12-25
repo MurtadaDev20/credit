@@ -2,32 +2,39 @@
 
 namespace App\Livewire\Portal;
 
-use App\Livewire\Tenant\Concerns\InteractsWithTenant;
+use App\Livewire\Portal\Concerns\ShowsOwnAccount;
 use App\Models\Tenant;
-use App\Services\DebtLedgerService;
-use App\Support\Money;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Layout('layouts.portal')]
 class Dashboard extends Component
 {
-    use InteractsWithTenant;
+    use ShowsOwnAccount, WithPagination;
 
     public function mount(Tenant $tenant): void
     {
         $this->mountTenant($tenant);
     }
 
-    public function render(DebtLedgerService $ledger)
+    public function render()
     {
-        $customer = auth()->user()->customerProfile;
+        $customer = $this->customer();
+        $overdue = $customer->installments()->overdue()->get(['id', 'amount', 'paid_amount']);
 
         return view('livewire.portal.dashboard', [
             'customer' => $customer,
-            'balance' => Money::format($customer->balance),
-            'entries' => $ledger->getStatement($customer)->take(10),
-            'editHistory' => $ledger->getPurchaseEditHistory($customer, 5),
+            'legacyBalance' => $customer->legacyBalance(),
+            'overdueAmount' => $overdue->sum(fn ($installment) => $installment->remaining()),
+            'overdueCount' => $overdue->count(),
+            'nextInstallment' => $customer->installments()
+                ->unpaid()
+                ->where('due_date', '>=', today())
+                ->orderBy('due_date')
+                ->orderBy('id')
+                ->first(),
+            'contracts' => $customer->installmentContracts()->withPaid()->latest('id')->paginate(10),
         ])->layoutData(['tenant' => $this->tenant, 'header' => 'لوحة العميل']);
     }
 }
