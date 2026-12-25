@@ -31,7 +31,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->brandName('منصة إدارة الائتمان')
+            ->brandName('منصة إدارة الأقساط')
             ->font('Cairo', 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap')
             ->darkMode(false)
             ->maxContentWidth(MaxWidth::Full)

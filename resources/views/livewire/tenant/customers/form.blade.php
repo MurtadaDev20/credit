@@ -51,7 +51,7 @@
             <a href="{{ route('tenant.customers.index', $tenant) }}" class="tenant-btn-outline">إلغاء</a>
         </div>
         @unless($customer)
-            <p class="text-xs text-brand-600 dark:text-gray-400">بعد الإنشاء ستنتقل مباشرة لصفحة كشف الحساب لتسجيل مشتريات العميل بالأجل.</p>
+            <p class="text-xs text-brand-600 dark:text-gray-400">بعد الإنشاء ستنتقل مباشرة لصفحة العميل، ومنها تنشئ له عقد أقساط.</p>
         @endunless
     </form>
 </div>

@@ -229,7 +229,7 @@
     <section class="hero">
         <div class="container hero-grid">
             <div>
-                <span class="hero-badge">SaaS — إدارة ديون متعددة الأسواق</span>
+                <span class="hero-badge">SaaS — إدارة أقساط متعددة الأسواق</span>
                 <h1>{{ $landing['hero_title'] }}</h1>
                 <p>{{ $landing['hero_subtitle'] }}</p>
                 <div class="hero-actions">
@@ -240,7 +240,7 @@
             <div class="hero-card">
                 <h3>ماذا يقدّم النظام؟</h3>
                 <div class="hero-stat"><span>إدارة العملاء</span><span>✓</span></div>
-                <div class="hero-stat"><span>كشف حساب بالأجل</span><span>✓</span></div>
+                <div class="hero-stat"><span>عقود الأقساط</span><span>✓</span></div>
                 <div class="hero-stat"><span>تسجيل المدفوعات</span><span>✓</span></div>
                 <div class="hero-stat"><span>بوابة العميل</span><span>✓</span></div>
                 <div class="hero-stat"><span>تقارير وطباعة</span><span>✓</span></div>
@@ -260,7 +260,7 @@
     <section id="features" style="background:#fff;">
         <div class="container">
             <h2 class="section-title">مميزات النظام</h2>
-            <p class="section-subtitle">كل ما يحتاجه السوق لإدارة الديون والعملاء في مكان واحد</p>
+            <p class="section-subtitle">كل ما يحتاجه السوق لإدارة الأقساط والعملاء في مكان واحد</p>
             <div class="features-grid">
                 @foreach($landing['features'] as $index => $feature)
                     <article class="feature-card">

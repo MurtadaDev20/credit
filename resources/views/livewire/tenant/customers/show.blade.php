@@ -136,8 +136,8 @@
                         <p class="shrink-0 text-sm font-bold text-brand-900 dark:text-white">{{ Money::format($entry->balance_after) }}</p>
                     </div>
                     <div class="flex flex-wrap gap-2 text-xs font-semibold">
-                        @if($entry->debit > 0)<span class="text-red-600 dark:text-red-400">مدين: {{ Money::format($entry->debit) }}</span>@endif
-                        @if($entry->credit > 0)<span class="text-green-700 dark:text-green-400">دائن: {{ Money::format($entry->credit) }}</span>@endif
+                        @if($entry->debit > 0)<span class="text-red-600 dark:text-red-400">عليه: {{ Money::format($entry->debit) }}</span>@endif
+                        @if($entry->credit > 0)<span class="text-green-700 dark:text-green-400">له: {{ Money::format($entry->credit) }}</span>@endif
                     </div>
                 </article>
             @empty
@@ -147,7 +147,7 @@
 
         <div class="tenant-desktop-only tenant-table-wrap">
             <table class="tenant-table tenant-table-scroll">
-                <thead><tr><th>التاريخ</th><th>النوع</th><th>الوصف</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead>
+                <thead><tr><th>التاريخ</th><th>النوع</th><th>الوصف</th><th>عليه</th><th>له</th><th>الرصيد</th></tr></thead>
                 <tbody>
                     @forelse($entries as $entry)
                         <tr wire:key="ld-{{ $entry->id }}">

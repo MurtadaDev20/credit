@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\MarkupType;
 use App\Enums\SubscriptionStatus;
 use App\Enums\UserRole;
 use App\Models\Customer;
@@ -9,6 +10,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\DebtLedgerService;
+use App\Services\InstallmentContractService;
 use App\Services\InstallmentPaymentService;
 use App\Services\TenantService;
 use App\Services\UserAccountService;
@@ -19,6 +21,7 @@ use RuntimeException;
 /**
  * Local test accounts, one set per section. Safe to run again: it only touches the
  * accounts below, resets their passwords, and never edits other markets.
+ * The first customer also gets one demo installment contract if they have none.
  *
  *   php artisan db:seed --class=DemoUsersSeeder
  *
@@ -42,7 +45,7 @@ class DemoUsersSeeder extends Seeder
             'name' => 'سوق تجريبي 1',
             'owner' => ['name' => 'مالك تجريبي 1', 'phone' => '07800000001', 'password' => 'Owner1@12345'],
             'customers' => [
-                ['name' => 'عميل تجريبي', 'phone' => '07800000011', 'purchase' => 50000, 'payment' => 20000],
+                ['name' => 'عميل تجريبي', 'phone' => '07800000011', 'purchase' => 50000, 'payment' => 20000, 'contract' => true],
                 ['name' => 'عميل بسوقين', 'phone' => '07800000012', 'purchase' => 75000, 'payment' => 0],
             ],
         ],
@@ -114,10 +117,18 @@ class DemoUsersSeeder extends Seeder
             ?? app(UserAccountService::class)->createCustomerUser($customer, self::CUSTOMER_PASSWORD, false);
         $this->resetLogin($user, self::CUSTOMER_PASSWORD);
 
-        if (! $customer->wasRecentlyCreated) {
-            return;
+        if ($customer->wasRecentlyCreated) {
+            $this->seedOldDebt($tenant, $customer, $data);
         }
 
+        if (($data['contract'] ?? false) && ! $customer->installmentContracts()->exists()) {
+            $this->seedContract($customer);
+        }
+    }
+
+    /** Shows how an open debt from before installments appears as "رصيد سابق". */
+    private function seedOldDebt(Tenant $tenant, Customer $customer, array $data): void
+    {
         $ledger = app(DebtLedgerService::class);
         $ids = ['tenant_id' => $tenant->id, 'customer_id' => $customer->id];
         $ledger->addPurchase([...$ids, 'description' => 'مشتريات تجريبية', 'quantity' => 1, 'unit_price' => $data['purchase'], 'transaction_date' => today()]);
@@ -125,6 +136,26 @@ class DemoUsersSeeder extends Seeder
         if ($data['payment'] > 0) {
             app(InstallmentPaymentService::class)->payLegacy($customer, $data['payment']);
         }
+    }
+
+    /** Three months old: one installment paid, one partly paid and overdue, and one due about today. */
+    private function seedContract(Customer $customer): void
+    {
+        $contract = app(InstallmentContractService::class)->create([
+            'tenant_id' => $customer->tenant_id,
+            'customer_id' => $customer->id,
+            'items' => [['description' => 'ثلاجة 16 قدم', 'quantity' => 1, 'unit_price' => 1_000_000]],
+            'markup_type' => MarkupType::Percent,
+            'markup_value' => 20,
+            'down_payment' => 200_000,
+            'installments_count' => 12,
+            'contract_date' => today()->subMonthsNoOverflow(3),
+            'first_due_date' => today()->subMonthsNoOverflow(2),
+            'guarantor_name' => 'كفيل تجريبي',
+            'guarantor_phone' => '07800000021',
+        ]);
+
+        app(InstallmentPaymentService::class)->pay($contract, 100_000);
     }
 
     private function resetLogin(User $user, string $password): void

@@ -154,7 +154,7 @@ class Form extends Component
 
             session()->flash('new_customer_id', $customer->id);
             session()->flash('customer_temp_password', $this->temporary_password);
-            $this->toastRedirect('تم إنشاء العميل. يمكنك الآن تسجيل مشترياته بالأجل.');
+            $this->toastRedirect('تم إنشاء العميل. يمكنك الآن إنشاء عقد أقساط له.');
 
             $this->redirectRoute('tenant.customers.show', [
                 'tenant' => $this->tenant,

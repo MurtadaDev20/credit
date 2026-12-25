@@ -15,7 +15,7 @@ enum LedgerEntryType: string
     public function label(): string
     {
         return match ($this) {
-            self::Invoice => 'شراء بالأجل',
+            self::Invoice => 'شراء سابق',
             self::Payment => 'دفعة',
             self::Discount => 'خصم',
             self::Return => 'مرتجع',

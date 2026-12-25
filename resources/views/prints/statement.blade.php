@@ -119,8 +119,8 @@
             <tr>
                 <th>التاريخ</th>
                 <th>الوصف</th>
-                <th>مدين</th>
-                <th>دائن</th>
+                <th>عليه</th>
+                <th>له</th>
                 <th>الرصيد</th>
             </tr>
         </thead>
@@ -142,7 +142,7 @@
     </table>
 
     <div class="footer">
-        {{ $tenant->name }} — نظام إدارة الديون
+        {{ $tenant->name }} — نظام إدارة الأقساط
     </div>
 
     <script>

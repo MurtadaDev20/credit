@@ -42,7 +42,7 @@
                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-lg font-bold text-white dark:bg-brand-accent">₡</div>
                     <div class="min-w-0">
                         <p class="tenant-sidebar-title truncate">{{ $tenant->name }}</p>
-                        <p class="tenant-sidebar-subtitle">إدارة الديون</p>
+                        <p class="tenant-sidebar-subtitle">إدارة الأقساط</p>
                     </div>
                 </div>
                 <button type="button"
