@@ -21,7 +21,7 @@ class Index extends Component
 
     public function render()
     {
-        $payments = Payment::query()->with(['customer', 'contract'])->latest('paid_at')->latest('id')->paginate(15);
+        $payments = Payment::query()->with(['customer', 'contract', 'creator'])->latest('paid_at')->latest('id')->paginate(15);
 
         return view('livewire.tenant.payments.index', compact('payments'))
             ->layoutData(['tenant' => $this->tenant, 'header' => 'المدفوعات']);

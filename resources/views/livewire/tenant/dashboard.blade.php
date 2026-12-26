@@ -3,26 +3,28 @@
     @php
         $due = fn (string $tab) => route('tenant.installments.index', ['tenant' => $tenant, 'tab' => $tab]);
         $cards = [
-            ['label' => 'إجمالي المتبقي', 'value' => Money::format($stats['total_remaining']), 'color' => 'text-brand-900 dark:text-white', 'url' => route('tenant.customers.index', $tenant)],
+            ['totals' => true, 'label' => 'إجمالي المتبقي', 'value' => Money::format($stats['total_remaining']), 'color' => 'text-brand-900 dark:text-white', 'url' => route('tenant.customers.index', $tenant)],
             ['label' => 'متأخر ('.number_format($stats['overdue_count']).' قسط)', 'value' => Money::format($stats['overdue_amount']), 'color' => 'text-red-600 dark:text-red-400', 'url' => $due('overdue')],
             ['label' => 'مستحق اليوم', 'value' => Money::format($stats['due_today']), 'color' => 'text-amber-700 dark:text-amber-400', 'url' => $due('today')],
-            ['label' => 'مستحق هذا الشهر', 'value' => Money::format($stats['due_this_month']), 'color' => 'text-brand-700 dark:text-brand-300', 'url' => route('tenant.reports.index', $tenant)],
+            ['totals' => true, 'label' => 'مستحق هذا الشهر', 'value' => Money::format($stats['due_this_month']), 'color' => 'text-brand-700 dark:text-brand-300', 'url' => route('tenant.reports.index', $tenant)],
             ['label' => 'تحصيل اليوم', 'value' => Money::format($stats['collected_today']), 'color' => 'text-green-700 dark:text-green-400', 'url' => route('tenant.payments.index', $tenant)],
-            ['label' => 'تحصيل هذا الشهر', 'value' => Money::format($stats['collected_this_month']), 'color' => 'text-green-700 dark:text-green-400', 'url' => route('tenant.reports.index', ['tenant' => $tenant, 'tab' => 'collections'])],
+            ['totals' => true, 'label' => 'تحصيل هذا الشهر', 'value' => Money::format($stats['collected_this_month']), 'color' => 'text-green-700 dark:text-green-400', 'url' => route('tenant.reports.index', ['tenant' => $tenant, 'tab' => 'collections'])],
             ['label' => 'العقود النشطة', 'value' => number_format($stats['active_contracts']), 'color' => 'text-brand-700 dark:text-brand-300', 'url' => route('tenant.contracts.index', ['tenant' => $tenant, 'status' => 'active'])],
             ['label' => 'عدد العملاء', 'value' => number_format($stats['total_customers']), 'color' => 'text-brand-700 dark:text-brand-300', 'url' => route('tenant.customers.index', $tenant)],
         ];
+        $cards = array_filter($cards, fn (array $card): bool => $showTotals || empty($card['totals']));
     @endphp
-    <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" data-tour="summary">
         @foreach($cards as $card)
-            <a href="{{ $card['url'] }}" class="tenant-card !p-4 transition hover:shadow-lg dark:hover:border-brand-accent/40 sm:!p-5">
+            <a href="{{ $card['url'] }}" class="tenant-card !p-4 transition hover:shadow-lg dark:hover:border-brand-accent/40 sm:!p-5 dark:border-gray-700">
                 <p class="tenant-stat-muted">{{ $card['label'] }}</p>
                 <p class="text-base font-bold sm:text-xl {{ $card['color'] }}">{{ $card['value'] }}</p>
             </a>
         @endforeach
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid gap-6 {{ $showTotals ? 'lg:grid-cols-2' : '' }}">
+        @if($showTotals)
         <div class="tenant-card">
             <h3 class="tenant-section-title mb-4">التحصيل الشهري</h3>
             <div class="flex h-48 gap-2">
@@ -38,6 +40,7 @@
                 @endforeach
             </div>
         </div>
+        @endif
 
         <div class="tenant-card">
             <div class="mb-4 flex items-center justify-between">
@@ -66,8 +69,8 @@
             ['tenant.customers.create', 'عميل جديد'],
             ['tenant.payments.create', 'تسجيل دفعة'],
         ] as [$route, $label])
-            <a href="{{ route($route, $tenant) }}" class="tenant-card flex items-center gap-3 !p-4 transition hover:shadow-lg dark:hover:border-brand-accent/40">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-accent text-white" aria-hidden="true">+</span>
+            <a href="{{ route($route, $tenant) }}" class="tenant-card flex items-center gap-3 !p-4 transition hover:shadow-lg dark:hover:border-brand-accent/40 dark:border-gray-700">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-accent text-brand-900 dark:text-gray-950" aria-hidden="true">+</span>
                 <span class="font-semibold text-brand-900 dark:text-white">{{ $label }}</span>
             </a>
         @endforeach

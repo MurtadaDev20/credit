@@ -4,14 +4,21 @@ namespace Tests\Feature;
 
 use App\Livewire\Portal\Auth\GlobalLogin;
 use App\Livewire\Portal\Markets;
+use App\Livewire\Shared\ChangePassword;
+use App\Livewire\Tenant\Auth\GlobalLogin as MarketLogin;
+use App\Livewire\Tenant\Auth\Login;
+use App\Livewire\Tenant\Customers\Form;
+use App\Livewire\Tenant\Customers\Show;
 use App\Models\Customer;
 use App\Models\Payment;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\CustomerAuthService;
 use App\Services\DebtLedgerService;
+use App\Services\SettingService;
 use App\Services\UserAccountService;
 use App\Support\TenantManager;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -130,8 +137,8 @@ class TenantIsolationTest extends TestCase
     {
         $this->portalLogin('password-a')->assertRedirect(route('portal.dashboard', ['tenant' => 'market-a']));
 
-        // Only one market is offered, so the picker goes straight back to it.
-        $this->marketsPage()->assertRedirect(route('portal.dashboard', ['tenant' => 'market-a']));
+        $this->marketsPage()->assertNoRedirect()->assertSee('ربط سوق آخر')
+            ->assertViewHas('availableIds', [$this->customerUserA->id]);
 
         try {
             app(Markets::class)->enter($this->customerUserB->id, app(CustomerAuthService::class));
@@ -154,6 +161,164 @@ class TenantIsolationTest extends TestCase
 
         $this->marketsPage()->call('enter', $this->customerUserB->id);
         $this->assertAuthenticatedAs($this->customerUserB);
+    }
+
+    public function test_customer_links_another_market_with_its_password(): void
+    {
+        $this->portalLogin('password-a');
+
+        $this->marketsPage()->set('link_password', 'wrong')->call('link')->assertHasErrors('link_password');
+        $this->assertTrue(Hash::check('password-b', $this->customerUserB->fresh()->password));
+
+        $this->marketsPage()->set('link_password', 'password-b')->call('link')->assertHasNoErrors()
+            ->assertSet('link_password', '')->assertSee(['تم ربط B', 'بكلمة مرورك الحالية فقط'])
+            ->assertViewHas('availableIds', [$this->customerUserA->id, $this->customerUserB->id])
+            ->call('enter', $this->customerUserB->id)
+            ->assertRedirect(route('portal.dashboard', ['tenant' => 'market-b']));
+        $this->assertAuthenticatedAs($this->customerUserB);
+
+        // One password from now on, also after it is changed in one of the markets.
+        app(TenantManager::class)->set($this->marketB);
+        Livewire::test(ChangePassword::class, ['tenant' => $this->marketB])
+            ->set('password', 'new-password')->set('password_confirmation', 'new-password')
+            ->call('save')->assertHasNoErrors();
+        app()->forgetInstance(TenantManager::class);
+
+        foreach ([$this->customerUserA, $this->customerUserB] as $account) {
+            $this->assertTrue(Hash::check('new-password', $account->fresh()->password));
+        }
+        auth()->logout();
+        session()->flush();
+        $this->portalLogin('new-password')->assertRedirect(route('portal.markets'));
+    }
+
+    public function test_changing_a_password_leaves_unlinked_accounts_alone(): void
+    {
+        $this->portalLogin('password-a');
+        app(TenantManager::class)->set($this->marketA);
+
+        Livewire::test(ChangePassword::class, ['tenant' => $this->marketA])
+            ->set('password', 'new-password')->set('password_confirmation', 'new-password')
+            ->call('save')->assertHasNoErrors();
+
+        $this->assertTrue(Hash::check('password-b', $this->customerUserB->fresh()->password));
+    }
+
+    public function test_a_temporary_password_never_spreads_to_another_market(): void
+    {
+        $this->customerUserA->update(['must_change_password' => true]);
+        $this->portalLogin('password-a');
+
+        $this->marketsPage()->assertSee('غيّر كلمة المرور المؤقتة')
+            ->set('link_password', 'password-b')->call('link')->assertHasErrors('link_password');
+        $this->assertTrue(Hash::check('password-b', $this->customerUserB->fresh()->password));
+    }
+
+    public function test_new_customers_get_a_temporary_password_that_cannot_be_guessed(): void
+    {
+        $this->actingAs($this->ownerA);
+        app(TenantManager::class)->set($this->marketA);
+        $passwords = [];
+
+        foreach (range(1, 20) as $ignored) {
+            $passwords[] = $password = Livewire::test(Form::class, ['tenant' => $this->marketA, 'customer' => null])->get('temporary_password');
+            $this->assertMatchesRegularExpression('/^[a-km-np-z2-9]{8}$/', $password);
+        }
+        $this->assertCount(20, array_unique($passwords));
+
+        Livewire::test(Form::class, ['tenant' => $this->marketA, 'customer' => null])
+            ->set('name', 'New')->set('phone', '07911111111')->set('temporary_password', $passwords[0])
+            ->call('save')->assertHasNoErrors();
+        $user = User::query()->where('phone', '07911111111')->sole();
+        $this->assertTrue(Hash::check($passwords[0], $user->password) && $user->must_change_password);
+    }
+
+    public function test_market_owner_gives_a_customer_a_new_temporary_password(): void
+    {
+        // The customer uses one password in both markets, so a reset in one must not touch the other.
+        $this->customerUserB->update(['password' => 'password-a']);
+        $this->actingAs($this->ownerA);
+        app(TenantManager::class)->set($this->marketA);
+
+        $page = Livewire::test(Show::class, ['tenant' => $this->marketA, 'customer' => $this->customerA])
+            ->assertSee('كلمة مرور جديدة')->call('resetPassword')->assertHasNoErrors();
+        $password = $page->get('newPassword');
+        $page->assertSee($password);
+
+        $user = $this->customerUserA->fresh();
+        $this->assertTrue(Hash::check($password, $user->password) && $user->must_change_password);
+        $this->assertTrue(Hash::check('password-a', $this->customerUserB->fresh()->password));
+        $this->assertDatabaseHas('activity_logs', ['action' => 'customer.password.reset', 'subject_id' => $user->id, 'user_id' => $this->ownerA->id]);
+
+        auth()->logout();
+        session()->flush();
+        app()->forgetInstance(TenantManager::class);
+        $this->portalLogin($password)->assertRedirect(route('portal.dashboard', ['tenant' => 'market-a']));
+        $this->get('/portal/market-a/dashboard')->assertRedirect(route('portal.password', ['tenant' => 'market-a']));
+    }
+
+    public function test_an_inactive_market_owner_is_told_so_after_the_right_password(): void
+    {
+        app(SettingService::class)->set('landing_subscription_phone', '07712345678');
+        $this->ownerA->update(['is_active' => false]);
+
+        foreach ([[MarketLogin::class, []], [Login::class, ['tenant' => $this->marketA]]] as [$page, $parameters]) {
+            Livewire::test($page, $parameters)->set('phone', '07700000001')->set('password', 'owner-pass')->call('login')
+                ->assertHasErrors('phone')->assertSee(['الحساب غير نشط', '07712345678']);
+            Livewire::test($page, $parameters)->set('phone', '07700000001')->set('password', 'wrong')->call('login')
+                ->assertHasErrors('phone')->assertDontSee('غير نشط')->assertSee('كلمة المرور غير صحيحة');
+        }
+        $this->assertGuest();
+
+        $this->ownerA->update(['is_active' => true]);
+        Livewire::test(MarketLogin::class)->set('phone', '07700000001')->set('password', 'owner-pass')->call('login')
+            ->assertRedirect(route('tenant.dashboard', ['tenant' => 'market-a']));
+    }
+
+    public function test_a_market_cannot_reset_a_password_in_another_market(): void
+    {
+        $this->actingAs($this->ownerA);
+
+        Livewire::test(Show::class, ['tenant' => $this->marketB, 'customer' => $this->customerB])->assertForbidden();
+        $this->assertTrue(Hash::check('password-b', $this->customerUserB->fresh()->password));
+    }
+
+    public function test_markets_page_shows_the_customers_current_name(): void
+    {
+        $this->customerA->update(['name' => 'RENAMED']);
+        $this->portalLogin('password-a');
+
+        $this->marketsPage()->assertSee('RENAMED')->assertDontSee('CUSTOMER-AAA');
+    }
+
+    public function test_linking_stops_after_repeated_wrong_passwords(): void
+    {
+        $this->portalLogin('password-a');
+        $page = $this->marketsPage();
+
+        foreach (range(1, 5) as $ignored) {
+            $page->set('link_password', 'wrong')->call('link');
+        }
+
+        $page->set('link_password', 'password-b')->call('link')->assertHasErrors('link_password')->assertSee('محاولات كثيرة');
+        $this->assertTrue(Hash::check('password-b', $this->customerUserB->fresh()->password));
+    }
+
+    public function test_a_closed_market_is_shown_but_cannot_be_opened(): void
+    {
+        $this->customerUserB->update(['password' => 'password-a']);
+        $this->marketB->update(['status' => 'suspended']);
+
+        $this->portalLogin('password-a')->assertRedirect(route('portal.dashboard', ['tenant' => 'market-a']));
+        $this->marketsPage()->assertSee('غير متاح حالياً')->assertViewHas('availableIds', [$this->customerUserA->id])
+            ->call('enter', $this->customerUserB->id)->assertForbidden();
+        $this->assertAuthenticatedAs($this->customerUserA);
+
+        $this->marketA->update(['status' => 'suspended']);
+        auth()->logout();
+        session()->flush();
+        $this->portalLogin('password-a')->assertHasErrors('phone')->assertSee('السوق غير متاح حالياً');
+        $this->assertGuest();
     }
 
     /** Opens the page without a tenant, as a new PHP process would. */

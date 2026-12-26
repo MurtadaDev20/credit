@@ -4,9 +4,11 @@ namespace App\Filament\Admin\Resources;
 
 use App\Filament\Admin\Resources\PlanResource\Pages;
 use App\Models\Plan;
+use App\Support\Money;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Support\RawJs;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
@@ -67,14 +69,20 @@ class PlanResource extends Resource
                         Forms\Components\TextInput::make('price_monthly')
                             ->label('السعر الشهري')
                             ->numeric()
-                            ->prefix('ر.س')
+                            ->mask(RawJs::make('$money($input)'))
+                            ->stripCharacters(',')
+                            ->formatStateUsing(fn ($state): string => number_format((float) $state, fmod((float) $state, 1.0) === 0.0 ? 0 : 2))
+                            ->prefix('د.ع')
                             ->default(0)
                             ->required(),
 
                         Forms\Components\TextInput::make('price_yearly')
                             ->label('السعر السنوي')
                             ->numeric()
-                            ->prefix('ر.س')
+                            ->mask(RawJs::make('$money($input)'))
+                            ->stripCharacters(',')
+                            ->formatStateUsing(fn ($state): string => number_format((float) $state, fmod((float) $state, 1.0) === 0.0 ? 0 : 2))
+                            ->prefix('د.ع')
                             ->default(0)
                             ->required(),
                     ])
@@ -84,6 +92,7 @@ class PlanResource extends Resource
                     ->schema([
                         Forms\Components\TextInput::make('max_users')
                             ->label('الحد الأقصى للمستخدمين')
+                            ->helperText('مالك السوق مع موظفيه النشطين')
                             ->numeric()
                             ->default(5)
                             ->required()
@@ -140,12 +149,12 @@ class PlanResource extends Resource
 
                 Tables\Columns\TextColumn::make('price_monthly')
                     ->label('السعر الشهري')
-                    ->money('SAR')
+                    ->formatStateUsing(fn ($state): string => Money::format($state))
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('price_yearly')
                     ->label('السعر السنوي')
-                    ->money('SAR')
+                    ->formatStateUsing(fn ($state): string => Money::format($state))
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('max_users')

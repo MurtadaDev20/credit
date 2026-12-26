@@ -3,7 +3,8 @@
 @section('title', 'وصل '.$payment->payment_number)
 @section('content')
     @if($payment->status === \App\Enums\PaymentStatus::Cancelled)<div class="cancelled">دفعة ملغاة</div>@endif
-    <div class="header">
+    <div class="header" style="overflow:hidden">
+        @if($tenant->logoUrl())<img src="{{ $tenant->logoUrl() }}" alt="" style="float:left;max-width:140px;max-height:64px;object-fit:contain">@endif
         <h1>{{ $tenant->name }} — وصل قبض</h1>
         <div class="meta">
             <span><strong>رقم الوصل:</strong> <bdi>{{ $payment->payment_number }}</bdi></span>

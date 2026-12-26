@@ -8,7 +8,7 @@ class SettingService
 {
     public const KEYS = [
         'support_phone' => '07700000000',
-        'company_name' => 'نظام إدارة الأقساط',
+        'company_name' => 'قستوفا',
         'notification_message' => 'ستنتهي اشتراكك بعد {days} يوم. يرجى التواصل على {phone}',
         'default_notification_days' => '7',
         'landing_hero_title' => 'نظام إدارة الأقساط للأسواق',
@@ -40,6 +40,12 @@ class SettingService
         }
     }
 
+    /** The one place the platform's name comes from; the admin edits it in the platform settings. */
+    public function platformName(): string
+    {
+        return (string) ($this->get('company_name') ?: self::KEYS['company_name']);
+    }
+
     public function subscriptionBannerMessage(int $daysRemaining): string
     {
         $template = $this->get('notification_message');
@@ -61,6 +67,11 @@ class SettingService
     public function tenantSuspendedMessage(): string
     {
         return 'تم إيقاف هذا السوق. تواصل مع الإدارة عبر الرقم '.$this->subscriptionContactPhone().'.';
+    }
+
+    public function accountInactiveMessage(): string
+    {
+        return 'الحساب غير نشط. راسلنا عبر '.$this->subscriptionContactPhone().' لتفعيله.';
     }
 
     public function landingData(): array

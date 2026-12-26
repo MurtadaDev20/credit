@@ -7,6 +7,7 @@ use App\Models\InstallmentContract;
 use App\Models\Tenant;
 use App\Services\DashboardService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -24,10 +25,13 @@ class Dashboard extends Component
     {
         $this->authorize('viewAny', InstallmentContract::class);
 
+        $showTotals = Gate::allows('viewReports', InstallmentContract::class);
+
         return view('livewire.tenant.dashboard', [
+            'showTotals' => $showTotals,
             'stats' => $dashboard->stats(),
             'overdueCustomers' => $dashboard->mostOverdueCustomers(),
-            'monthlyCollections' => $dashboard->monthlyCollections(),
+            'monthlyCollections' => $showTotals ? $dashboard->monthlyCollections() : [],
         ])->layoutData([
             'tenant' => $this->tenant,
             'header' => 'لوحة التحكم',

@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Http\Middleware\EnsureTenantIsActive;
 use App\Http\Middleware\IdentifyTenant;
 use App\Http\Middleware\SetPermissionsTeamId;
+use App\Services\SettingService;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -31,7 +32,10 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->brandName('منصة إدارة الأقساط')
+            ->brandName(fn (): string => app(SettingService::class)->platformName())
+            ->brandLogo(fn () => view('filament.admin.brand'))
+            ->brandLogoHeight('2.5rem')
+            ->favicon(fn (): string => asset('images/qistova.svg'))
             ->font('Cairo', 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap')
             ->darkMode(false)
             ->maxContentWidth(MaxWidth::Full)

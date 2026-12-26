@@ -1,6 +1,6 @@
 <div>
     <div class="mb-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div class="tenant-tabs w-full sm:w-fit" role="tablist">
+        <div class="tenant-tabs w-full sm:w-fit" role="tablist" data-tour="reports">
             @foreach($types as $key => $label)
                 <button type="button" role="tab" aria-selected="{{ $type === $key ? 'true' : 'false' }}" wire:click="$set('tab', '{{ $key }}')" class="tenant-tab {{ $type === $key ? 'tenant-tab-active' : '' }}">{{ $label }}</button>
             @endforeach
@@ -17,7 +17,7 @@
         <div class="mb-4 grid grid-cols-2 gap-3 sm:max-w-md">
             <div><label class="tenant-label" for="from">من</label><input id="from" type="date" wire:model.live="from" class="tenant-input"></div>
             <div><label class="tenant-label" for="to">إلى</label><input id="to" type="date" wire:model.live="to" class="tenant-input"></div>
-            @if($periodError !== '')<p class="col-span-2 text-xs text-red-600">{{ $periodError }}</p>@endif
+            @if($periodError !== '')<p class="col-span-2 text-xs text-red-600 dark:text-red-400">{{ $periodError }}</p>@endif
         </div>
     @endif
 

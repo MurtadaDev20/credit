@@ -7,6 +7,8 @@ use App\Services\CustomerAuthService;
 use App\Support\TenantManager;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -18,6 +20,8 @@ class Markets extends Component
 
     public bool $pickingAfterLogin = false;
 
+    public string $link_password = '';
+
     public function mount(CustomerAuthService $auth): void
     {
         $pickerIds = session('portal_picker_user_ids', []);
@@ -28,21 +32,20 @@ class Markets extends Component
                 ->whereIn('id', $allowed)
                 ->with(['tenant', 'customerProfile'])
                 ->get()
-                ->filter(fn (User $user): bool => $auth->tenantAllowsPortalAccess($user))
+                ->filter(fn (User $user): bool => $user->tenant !== null && $user->customerProfile !== null)
                 ->values();
             $this->pickingAfterLogin = true;
+            $available = $this->accounts->filter(fn (User $user): bool => $auth->tenantAllowsPortalAccess($user));
 
-            if ($this->accounts->isEmpty()) {
+            if ($available->isEmpty()) {
                 session()->forget('portal_picker_user_ids');
                 $this->redirect(route('portal.global.login'), navigate: true);
 
                 return;
             }
 
-            if ($this->accounts->count() === 1) {
-                $this->enter($this->accounts->first()->id, $auth);
-
-                return;
+            if ($available->count() === 1) {
+                $this->enter($available->first()->id, $auth);
             }
 
             return;
@@ -56,12 +59,36 @@ class Markets extends Component
             return;
         }
 
-        $this->accounts = $auth->switchableAccounts($user);
+        $this->accounts = $auth->verifiedAccounts($user);
         $this->pickingAfterLogin = false;
+    }
 
-        if ($this->accounts->count() === 1 && $user->tenant_id === $this->accounts->first()->tenant_id) {
-            $this->redirect(route('portal.dashboard', ['tenant' => $user->tenant]), navigate: true);
+    /** Adds another market by the password that market gave the customer. */
+    public function link(CustomerAuthService $auth): void
+    {
+        $user = Auth::user();
+        abort_unless(! $this->pickingAfterLogin && $user?->isCustomer(), 403);
+
+        $this->validate(['link_password' => ['required', 'string']], [], ['link_password' => 'كلمة المرور']);
+
+        $key = 'portal-link:'.$user->phone;
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages(['link_password' => 'محاولات كثيرة. حاول لاحقاً.']);
         }
+
+        $added = $auth->link($user, $this->link_password);
+
+        if ($added->isEmpty()) {
+            RateLimiter::hit($key, 60);
+            throw ValidationException::withMessages([
+                'link_password' => 'لم نجد سوقاً آخر مسجلاً برقم هاتفك بهذه كلمة المرور.',
+            ]);
+        }
+
+        RateLimiter::clear($key);
+        $this->reset('link_password');
+        $this->accounts = $auth->verifiedAccounts($user);
+        session()->now('success', 'تم ربط '.$added->map(fn (User $account): string => $account->tenant->name)->join('، ').'. من الآن ادخل إلى كل أسواقك بكلمة مرورك الحالية فقط، وكلمة مرور السوق الذي ربطته توقفت.');
     }
 
     public function enter(int $userId, CustomerAuthService $auth): void
@@ -102,9 +129,11 @@ class Markets extends Component
         $this->redirect(route('portal.dashboard', ['tenant' => $account->tenant]), navigate: true);
     }
 
-    public function render()
+    public function render(CustomerAuthService $auth)
     {
-        return view('livewire.portal.markets')
+        return view('livewire.portal.markets', [
+            'availableIds' => $this->accounts->filter(fn (User $user): bool => $auth->tenantAllowsPortalAccess($user))->pluck('id')->all(),
+        ])
             ->layoutData(['title' => 'اختيار السوق']);
     }
 }

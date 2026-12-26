@@ -62,7 +62,7 @@ class Form extends Component
                 return;
             }
 
-            $this->temporary_password = 'Temp'.random_int(1000, 9999);
+            $this->temporary_password = UserAccountService::temporaryPassword();
         }
     }
 

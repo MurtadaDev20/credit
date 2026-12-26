@@ -10,6 +10,7 @@ use App\Filament\Admin\Resources\TenantResource\RelationManagers;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Services\TenantService;
+use App\Services\UserAccountService;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Infolists;
@@ -140,7 +141,7 @@ class TenantResource extends Resource
                             ->password()
                             ->revealable()
                             ->minLength(6)
-                            ->default(fn () => 'Temp'.random_int(1000, 9999))
+                            ->default(fn () => UserAccountService::temporaryPassword())
                             ->required()
                             ->dehydrated(fn (?string $state): bool => filled($state)),
                     ])
@@ -426,6 +427,30 @@ class TenantResource extends Resource
                             ->boolean(),
                     ])
                     ->columns(2),
+
+                Infolists\Components\Section::make('الموظفون')
+                    ->schema([
+                        Infolists\Components\TextEntry::make('staff_usage')
+                            ->label('المستخدمون النشطون (مع المالك)')
+                            ->state(fn (Tenant $record): string => $record->staffUsageLabel()),
+
+                        Infolists\Components\RepeatableEntry::make('employees')
+                            ->label('الموظفون')
+                            ->placeholder('لا يوجد موظفون')
+                            ->schema([
+                                Infolists\Components\TextEntry::make('name')
+                                    ->label('الاسم'),
+
+                                Infolists\Components\TextEntry::make('phone')
+                                    ->label('رقم الهاتف')
+                                    ->copyable(),
+
+                                Infolists\Components\IconEntry::make('is_active')
+                                    ->label('الحساب نشط')
+                                    ->boolean(),
+                            ])
+                            ->columns(3),
+                    ]),
 
                 Infolists\Components\Section::make('الاشتراك الحالي')
                     ->schema([

@@ -14,7 +14,7 @@ class CustomerPolicy
             return true;
         }
 
-        return $user->isMarketOwner() && $user->tenant_id !== null;
+        return $user->isMarketStaff() && $user->tenant_id !== null;
     }
 
     public function view(User $user, Customer $customer): bool
@@ -23,12 +23,12 @@ class CustomerPolicy
             return true;
         }
 
-        return $user->isMarketOwner() && $user->tenant_id === $customer->tenant_id;
+        return $user->isMarketStaff() && $user->tenant_id === $customer->tenant_id;
     }
 
     public function create(User $user): bool
     {
-        if (! $user->isMarketOwner() || $user->tenant_id === null) {
+        if (! $user->isMarketStaff() || $user->tenant_id === null) {
             return false;
         }
 
@@ -38,6 +38,11 @@ class CustomerPolicy
     public function update(User $user, Customer $customer): bool
     {
         return $user->isMarketOwner() && $user->tenant_id === $customer->tenant_id;
+    }
+
+    public function resetPassword(User $user, Customer $customer): bool
+    {
+        return $this->update($user, $customer);
     }
 
     public function delete(User $user, Customer $customer): bool

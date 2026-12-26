@@ -6,7 +6,7 @@
                 <option value="">— اختر —</option>
                 @foreach($customers as $c)<option value="{{ $c->id }}">{{ $c->name }} ({{ \App\Support\Money::format($c->balance) }})</option>@endforeach
             </select>
-            @error('customer_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+            @error('customer_id')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
         </div>
         @if($customer)
             <div>
@@ -20,21 +20,21 @@
                         @if($legacyBalance > 0)<option value="legacy">الرصيد السابق ({{ \App\Support\Money::format($legacyBalance) }})</option>@endif
                     </select>
                 @endif
-                @error('target')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                @error('target')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
             </div>
         @endif
         <div class="grid gap-5 sm:grid-cols-2">
             <div>
-                <label class="tenant-label">المبلغ (د.ع) *</label>
-                <input type="number" wire:model="amount" class="tenant-input" step="1" min="1">
-                @error('amount')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                <label class="tenant-label" for="amount">المبلغ (د.ع) *</label>
+                <x-money-input model="amount" />
+                @error('amount')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
             </div>
             <div>
                 <label class="tenant-label">طريقة الدفع</label>
                 <select wire:model="method" class="tenant-input">
                     @foreach($methods as $m)<option value="{{ $m->value }}">{{ $m->label() }}</option>@endforeach
                 </select>
-                @error('method')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                @error('method')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
             </div>
         </div>
         <div class="grid gap-5 sm:grid-cols-2">
@@ -42,7 +42,7 @@
             <div>
                 <label class="tenant-label">تاريخ الدفع</label>
                 <input type="datetime-local" wire:model="paid_at" class="tenant-input">
-                @error('paid_at')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                @error('paid_at')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
             </div>
         </div>
         <div><label class="tenant-label">ملاحظات</label><textarea wire:model="notes" class="tenant-input" rows="2"></textarea></div>

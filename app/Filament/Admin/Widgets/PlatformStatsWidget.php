@@ -35,7 +35,7 @@ class PlatformStatsWidget extends BaseWidget
                 ->color('danger'),
 
             Stat::make('اشتراكات تجريبية', number_format($stats['trial_subscriptions']))
-                ->description('نشطة مدفوعة: '.$stats['active_subscriptions'])
+                ->description('نشطة: '.$stats['active_subscriptions'])
                 ->descriptionIcon('heroicon-m-clock')
                 ->color('warning'),
 

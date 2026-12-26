@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @include('partials.favicon')
     <title>{{ $landing['company_name'] }}</title>
     <meta name="description" content="{{ $landing['hero_subtitle'] }}">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -41,8 +42,7 @@
         .brand { display: flex; align-items: center; gap: .75rem; min-width: 0; flex: 1; }
         .brand-icon {
             width: 40px; height: 40px; border-radius: 12px;
-            background: linear-gradient(135deg, var(--brand-600), var(--brand-accent));
-            color: #fff; display: grid; place-items: center; font-weight: 800; flex-shrink: 0;
+            flex-shrink: 0;
         }
         @media (min-width: 640px) { .brand-icon { width: 42px; height: 42px; } }
         .brand-name { font-size: 1rem; font-weight: 800; color: var(--brand-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -212,7 +212,7 @@
     <header class="nav">
         <div class="container nav-inner">
             <div class="brand">
-                <div class="brand-icon">₡</div>
+                <x-platform-logo class="brand-icon" />
                 <div class="brand-name">{{ $landing['company_name'] }}</div>
             </div>
             <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة">☰</button>
@@ -368,5 +368,6 @@
             });
         })();
     </script>
+    <x-help-bot :audience="\App\Support\HelpBot::VISITOR" />
 </body>
 </html>

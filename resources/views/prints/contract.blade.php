@@ -3,7 +3,8 @@
 @section('title', 'عقد '.$contract->contract_number)
 @section('content')
     @if($contract->status === \App\Enums\ContractStatus::Cancelled)<div class="cancelled">عقد ملغي</div>@endif
-    <div class="header">
+    <div class="header" style="overflow:hidden">
+        @if($tenant->logoUrl())<img src="{{ $tenant->logoUrl() }}" alt="" style="float:left;max-width:140px;max-height:64px;object-fit:contain">@endif
         <h1>{{ $tenant->name }} — عقد أقساط</h1>
         <div class="meta">
             <span><strong>رقم العقد:</strong> <bdi>{{ $contract->contract_number }}</bdi></span>
@@ -36,14 +37,16 @@
         <span><strong>المقدمة:</strong> {{ Money::format($contract->down_payment) }}</span>
         <span><strong>المبلغ المقسط:</strong> {{ Money::format($contract->financed_amount) }}</span>
         <span><strong>الأقساط:</strong> {{ $contract->installments_count }} ({{ $contract->frequency->label() }})</span>
+        <span><strong>المسدد من الأقساط:</strong> {{ Money::format($contract->installmentsPaid()) }}</span>
     </div>
+    <div class="total">المبلغ المتبقي: <strong>{{ Money::format($contract->remaining()) }}</strong> <small>(لغاية <bdi>{{ now()->format('Y-m-d') }}</bdi>)</small></div>
 
     <h2>جدول الأقساط</h2>
     <table>
-        <thead><tr><th>القسط</th><th>تاريخ الاستحقاق</th><th>المبلغ</th><th>المسدد</th></tr></thead>
+        <thead><tr><th>القسط</th><th>تاريخ الاستحقاق</th><th>المبلغ</th><th>المسدد</th><th>المتبقي</th></tr></thead>
         <tbody>
             @foreach($contract->installments as $installment)
-                <tr><td>{{ $installment->number }}</td><td>{{ $installment->due_date->format('Y-m-d') }}</td><td>{{ Money::format($installment->amount) }}</td><td>{{ $installment->paid_amount > 0 ? Money::format($installment->paid_amount) : '' }}</td></tr>
+                <tr><td>{{ $installment->number }}</td><td>{{ $installment->due_date->format('Y-m-d') }}</td><td>{{ Money::format($installment->amount) }}</td><td>{{ $installment->paid_amount > 0 ? Money::format($installment->paid_amount) : '' }}</td><td>{{ $contract->status === \App\Enums\ContractStatus::Cancelled ? '—' : Money::format($installment->remaining()) }}</td></tr>
             @endforeach
         </tbody>
     </table>

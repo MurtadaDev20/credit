@@ -6,6 +6,12 @@
             <p class="mt-1 text-sm">يمكن للعميل الدخول من <strong>/portal/login</strong> بالهاتف <strong dir="ltr">{{ $customer->phone }}</strong> وكلمة المرور <strong dir="ltr">{{ $tempPassword }}</strong></p>
         </div>
     @endif
+    @if($newPassword !== '')
+        <div class="tenant-alert-success mb-4" role="status">
+            <p class="font-bold">كلمة المرور المؤقتة الجديدة: <strong dir="ltr" class="select-all">{{ $newPassword }}</strong></p>
+            <p class="mt-1 text-sm">أعطها للعميل الآن، فلن تظهر مرة أخرى بعد مغادرة الصفحة. يدخل بها من <strong>/portal/login</strong> بالهاتف <strong dir="ltr">{{ $customer->phone }}</strong> ثم يختار كلمة مرور جديدة.</p>
+        </div>
+    @endif
 
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <a href="{{ route('tenant.customers.index', $tenant) }}" class="text-sm font-semibold text-brand-600 hover:underline dark:text-brand-accent">← العودة للعملاء</a>
@@ -13,6 +19,9 @@
             <button type="button" wire:click="toggleEditHistory" class="tenant-btn-outline !px-3 !py-1.5 text-xs">
                 {{ $showEditHistory ? 'إخفاء سجل التعديلات' : 'سجل التعديلات' }}
             </button>
+            @if($customer->user && auth()->user()->can('resetPassword', $customer))
+                <button type="button" wire:click="resetPassword" wire:confirm="إنشاء كلمة مرور جديدة لهذا العميل؟ ستتوقف كلمة مروره الحالية في سوقك فقط." wire:loading.attr="disabled" wire:target="resetPassword" class="tenant-btn-outline !px-3 !py-1.5 text-xs">كلمة مرور جديدة</button>
+            @endif
             <a href="{{ route('tenant.contracts.create', $tenant) }}?customer={{ $customer->id }}" class="tenant-btn-primary !px-3 !py-1.5 text-xs">+ عقد أقساط جديد</a>
             <a href="{{ route('tenant.customers.statement.print', [$tenant, $customer]) }}" target="_blank" class="tenant-btn-outline !px-3 !py-1.5 text-xs">طباعة الكشف</a>
         </div>
@@ -58,14 +67,14 @@
                     </p>
                     <div class="grid gap-1 text-xs text-gray-600 dark:text-gray-300 sm:grid-cols-2">
                         <div>
-                            <span class="font-semibold text-red-600">قبل:</span>
+                            <span class="font-semibold text-red-600 dark:text-red-400">قبل:</span>
                             {{ $old['description'] ?? '—' }} —
                             كمية {{ (int) ($old['quantity'] ?? 0) }} ×
                             {{ number_format((int) ($old['unit_price'] ?? 0), 0) }} =
                             {{ number_format((int) ($old['total'] ?? 0), 0) }} د.ع
                         </div>
                         <div>
-                            <span class="font-semibold text-green-700">بعد:</span>
+                            <span class="font-semibold text-green-700 dark:text-green-400">بعد:</span>
                             {{ $new['description'] ?? '—' }} —
                             كمية {{ (int) ($new['quantity'] ?? 0) }} ×
                             {{ number_format((int) ($new['unit_price'] ?? 0), 0) }} =
@@ -88,8 +97,8 @@
             <div class="grid gap-3 sm:grid-cols-3 sm:items-start">
                 <div>
                     <label class="tenant-label !mb-1 text-xs" for="payment_amount">المبلغ (د.ع) *</label>
-                    <input id="payment_amount" type="number" wire:model="payment_amount" class="tenant-input !py-2 text-sm" step="1" min="1" max="{{ $legacyBalance }}" inputmode="numeric">
-                    @error('payment_amount')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    <x-money-input model="payment_amount" class="!py-2 text-sm" />
+                    @error('payment_amount')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="tenant-label !mb-1 text-xs" for="payment_notes">ملاحظات</label>

@@ -9,17 +9,23 @@ class InstallmentContractPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isSuperAdmin() || ($user->isMarketOwner() && $user->tenant_id !== null);
+        return $user->isSuperAdmin() || ($user->isMarketStaff() && $user->tenant_id !== null);
     }
 
     public function view(User $user, InstallmentContract $contract): bool
     {
-        return $user->isSuperAdmin() || $this->owns($user, $contract);
+        return $user->isSuperAdmin() || ($user->isMarketStaff() && $user->tenant_id === $contract->tenant_id);
+    }
+
+    /** Totals and collections of the whole market. */
+    public function viewReports(User $user): bool
+    {
+        return $user->isSuperAdmin() || ($user->isMarketOwner() && $user->tenant_id !== null);
     }
 
     public function create(User $user): bool
     {
-        return $user->isMarketOwner() && $user->tenant_id !== null;
+        return $user->isMarketStaff() && $user->tenant_id !== null;
     }
 
     /** Notes and guarantor only; amounts never change after saving. */

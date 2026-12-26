@@ -1,7 +1,7 @@
 @use('App\Support\Money')
 <div>
     <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="tenant-tabs" role="tablist">
+        <div class="tenant-tabs" role="tablist" data-tour="due-tabs">
             @foreach($tabs as $key => $label)
                 <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="$set('tab', '{{ $key }}')" class="tenant-tab {{ $tab === $key ? 'tenant-tab-active' : '' }}">{{ $label }}</button>
             @endforeach

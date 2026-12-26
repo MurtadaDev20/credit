@@ -7,8 +7,8 @@
         <a href="{{ route('tenant.customers.show', [$tenant, $contract->customer]) }}" class="text-sm font-semibold text-brand-600 hover:underline dark:text-brand-accent">← {{ $contract->customer->name }}</a>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('tenant.contracts.print', [$tenant, $contract]) }}" target="_blank" class="tenant-btn-outline !px-3 !py-1.5 text-xs">طباعة العقد</a>
-            @if($contract->status !== ContractStatus::Cancelled)
-                <button type="button" wire:click="openCancelForm" class="tenant-btn-outline !px-3 !py-1.5 text-xs !text-red-600">إلغاء العقد</button>
+            @if($contract->status !== ContractStatus::Cancelled && auth()->user()->can('cancel', $contract))
+                <button type="button" wire:click="openCancelForm" class="tenant-btn-outline !px-3 !py-1.5 text-xs !text-red-600 dark:!text-red-400">إلغاء العقد</button>
             @endif
         </div>
     </div>
@@ -31,8 +31,8 @@
             <div>
                 <label class="tenant-label" for="reason">سبب الإلغاء *</label>
                 <input id="reason" wire:model="reason" class="tenant-input">
-                @error('reason')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-                @error('contract')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                @error('reason')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+                @error('contract')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
             </div>
             <div class="flex gap-3">
                 <button type="submit" class="tenant-btn-danger" wire:confirm="إلغاء العقد نهائي ولا يمكن التراجع عنه. هل تريد المتابعة؟" wire:loading.attr="disabled" wire:target="cancelContract">تأكيد الإلغاء</button>
@@ -72,8 +72,8 @@
             <div class="border-t border-brand-100 pt-3 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-300">
                 @if($showDetailsForm)
                     <form wire:submit="saveDetails" class="grid gap-3 sm:grid-cols-2">
-                        <div><label class="tenant-label" for="guarantor_name">اسم الكفيل</label><input id="guarantor_name" wire:model="guarantor_name" class="tenant-input">@error('guarantor_name')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
-                        <div><label class="tenant-label" for="guarantor_phone">هاتف الكفيل</label><input id="guarantor_phone" type="tel" dir="ltr" wire:model="guarantor_phone" class="tenant-input">@error('guarantor_phone')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
+                        <div><label class="tenant-label" for="guarantor_name">اسم الكفيل</label><input id="guarantor_name" wire:model="guarantor_name" class="tenant-input">@error('guarantor_name')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror</div>
+                        <div><label class="tenant-label" for="guarantor_phone">هاتف الكفيل</label><input id="guarantor_phone" type="tel" dir="ltr" wire:model="guarantor_phone" class="tenant-input">@error('guarantor_phone')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror</div>
                         <div class="sm:col-span-2"><label class="tenant-label" for="guarantor_address">عنوان الكفيل</label><input id="guarantor_address" wire:model="guarantor_address" class="tenant-input"></div>
                         <div class="sm:col-span-2"><label class="tenant-label" for="notes">ملاحظات</label><textarea id="notes" wire:model="notes" class="tenant-input" rows="2"></textarea></div>
                         <div class="flex gap-3 sm:col-span-2"><button type="submit" class="tenant-btn-primary" wire:loading.attr="disabled" wire:target="saveDetails">حفظ</button><button type="button" wire:click="$set('showDetailsForm', false)" class="tenant-btn-outline">إلغاء</button></div>
@@ -81,7 +81,8 @@
                 @else
                     <p><strong>الكفيل:</strong> {{ $contract->guarantor_name ?: 'لا يوجد' }} @if($contract->guarantor_phone)<bdi>({{ $contract->guarantor_phone }})</bdi>@endif {{ $contract->guarantor_address }}</p>
                     @if($contract->notes)<p class="mt-1"><strong>ملاحظات:</strong> {{ $contract->notes }}</p>@endif
-                    <button type="button" wire:click="openDetailsForm" class="mt-2 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-accent">تعديل الكفيل والملاحظات</button>
+                    @if($contract->creator)<p class="mt-1"><strong>أنشأ العقد:</strong> {{ $contract->creator->name }}</p>@endif
+                    @can('update', $contract)<button type="button" wire:click="openDetailsForm" class="mt-2 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-accent">تعديل الكفيل والملاحظات</button>@endcan
                 @endif
             </div>
         </div>
@@ -91,9 +92,9 @@
                 <h3 class="tenant-section-title">تسديد</h3>
                 <div>
                     <label class="tenant-label" for="amount">المبلغ (د.ع) *</label>
-                    <input id="amount" type="number" wire:model="amount" class="tenant-input" step="1" min="1" max="{{ $contract->remaining() }}" inputmode="numeric">
+                    <x-money-input model="amount" />
                     <p class="mt-1 text-xs text-brand-600 dark:text-gray-400">المقترح هو أقرب قسط غير مسدد. الحد الأقصى {{ Money::format($contract->remaining()) }}.</p>
-                    @error('amount')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    @error('amount')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="tenant-label" for="method">طريقة الدفع</label>
@@ -102,7 +103,7 @@
                 <div>
                     <label class="tenant-label" for="paid_at">تاريخ الدفع</label>
                     <input id="paid_at" type="datetime-local" wire:model="paid_at" class="tenant-input">
-                    @error('paid_at')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    @error('paid_at')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
                 </div>
                 <div><label class="tenant-label" for="payment_notes">ملاحظات</label><input id="payment_notes" wire:model="payment_notes" class="tenant-input"></div>
                 <button type="submit" class="tenant-btn-primary w-full" wire:loading.attr="disabled" wire:target="pay">
@@ -148,12 +149,13 @@
                         <p class="text-xs text-brand-600 dark:text-gray-400">
                             <bdi>{{ $payment->payment_number }}</bdi> — <bdi>{{ $payment->paid_at->format('Y-m-d H:i') }}</bdi> — {{ $payment->method->label() }} —
                             {{ $payment->kind === PaymentKind::DownPayment ? 'مقدمة' : 'القسط '.$payment->allocations->map(fn ($allocation) => $allocation->installment->number)->join('، ') }}
+                            @if($payment->creator) — سجّلها {{ $payment->creator->name }}@endif
                         </p>
                     </div>
                     <div class="flex gap-2">
                         <a href="{{ route('tenant.payments.receipt', [$tenant, $payment]) }}" target="_blank" class="tenant-btn-outline !px-3 !py-1.5 text-xs">طباعة الوصل</a>
-                        @if($payment->status === PaymentStatus::Completed && $payment->kind === PaymentKind::Installment && $contract->status !== ContractStatus::Cancelled)
-                            <button type="button" wire:click="cancelPayment({{ $payment->id }})" wire:confirm="إلغاء الدفعة {{ $payment->payment_number }} بمبلغ {{ Money::format($payment->amount) }}؟" wire:loading.attr="disabled" wire:target="cancelPayment" class="tenant-btn-outline !px-3 !py-1.5 text-xs !text-red-600">إلغاء الدفعة</button>
+                        @if($payment->status === PaymentStatus::Completed && $payment->kind === PaymentKind::Installment && $contract->status !== ContractStatus::Cancelled && auth()->user()->can('cancel', $payment))
+                            <button type="button" wire:click="cancelPayment({{ $payment->id }})" wire:confirm="إلغاء الدفعة {{ $payment->payment_number }} بمبلغ {{ Money::format($payment->amount) }}؟" wire:loading.attr="disabled" wire:target="cancelPayment" class="tenant-btn-outline !px-3 !py-1.5 text-xs !text-red-600 dark:!text-red-400">إلغاء الدفعة</button>
                         @endif
                     </div>
                 </div>

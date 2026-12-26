@@ -73,6 +73,6 @@
     <p><strong>ملاحظات:</strong> {{ $invoice->notes }}</p>
     @endif
 
-    <div class="footer">تم إنشاء هذه الفاتورة بواسطة نظام إدارة الأقساط</div>
+    <div class="footer">تم إنشاء هذه الفاتورة بواسطة {{ app(\App\Services\SettingService::class)->platformName() }}</div>
 </body>
 </html>

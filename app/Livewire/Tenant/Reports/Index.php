@@ -44,7 +44,7 @@ class Index extends Component
 
     public function render(ReportExportService $reports)
     {
-        $this->authorize('viewAny', InstallmentContract::class);
+        $this->authorize('viewReports', InstallmentContract::class);
 
         $type = isset(ReportExportService::TYPES[$this->tab]) ? $this->tab : 'due';
         $usesPeriod = $reports->usesPeriod($type);

@@ -9,9 +9,11 @@ use App\Models\Payment;
 use App\Models\Tenant;
 use App\Services\DebtLedgerService;
 use App\Services\InstallmentPaymentService;
+use App\Services\UserAccountService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -28,6 +30,10 @@ class Show extends Component
 
     public string $payment_notes = '';
 
+    /** Shown once to the market so it can be given to the customer; it is not stored as text anywhere. */
+    #[Locked]
+    public string $newPassword = '';
+
     public function mount(Tenant $tenant, Customer $customer): void
     {
         $this->mountTenant($tenant);
@@ -39,6 +45,16 @@ class Show extends Component
     {
         $this->authorize('view', $this->customer);
         $this->showEditHistory = ! $this->showEditHistory;
+    }
+
+    public function resetPassword(UserAccountService $accounts): void
+    {
+        $this->authorize('resetPassword', $this->customer);
+
+        $user = $this->customer->user;
+        abort_unless($user?->isCustomer() && $user->tenant_id === $this->customer->tenant_id, 404);
+
+        $this->newPassword = $accounts->resetCustomerPassword($user);
     }
 
     /** Pays the old open debt only; contracts are paid from their own page. */

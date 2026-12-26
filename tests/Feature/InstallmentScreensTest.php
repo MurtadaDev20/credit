@@ -60,7 +60,8 @@ class InstallmentScreensTest extends TestCase
         }
 
         $this->get("/app/market-a/contracts/{$contract->id}/print")->assertOk()
-            ->assertSee([$contract->contract_number, '83,250', '84,250', '2027-12-31']);
+            ->assertSee([$contract->contract_number, '83,250', '84,250', '2027-12-31'])
+            ->assertSeeInOrder(['المبلغ المتبقي', '900,000', 'المتبقي', '16,750', '66,500']);
         $this->get("/app/market-a/payments/{$payment->id}/receipt")->assertOk()
             ->assertSee([$payment->payment_number, '100,000', '16,750', '905,000']);
         $this->get("/app/market-a/payments/{$legacy->id}/receipt")->assertOk()->assertSee('الرصيد السابق');
@@ -75,6 +76,23 @@ class InstallmentScreensTest extends TestCase
         $contract = InstallmentContract::sole();
         $this->assertSame([1200000, 1000000, 12], [$contract->total_price, $contract->financed_amount, $contract->installments()->count()]);
         $this->assertSame('Kafeel', $contract->guarantor_name);
+        $this->assertSame(1000000, $this->customer->fresh()->balance);
+    }
+
+    public function test_contract_is_created_from_a_chosen_installment_amount(): void
+    {
+        $form = $this->filledForm()->set('plan_by', 'amount')->assertSee('اكتب مبلغ القسط');
+        $form->call('save')->assertHasErrors('installment_amount');
+        $form->set('installment_amount', '10000')->assertSee('أقل مبلغ ممكن للقسط هو 16,750')
+            ->call('save')->assertHasErrors('installment_amount');
+        $this->assertSame(0, InstallmentContract::count());
+
+        $form->set('installment_amount', '70000')->assertSee(['عدد الأشهر', '20,000'])
+            ->call('save')->assertHasNoErrors()->assertRedirect();
+
+        $contract = InstallmentContract::sole();
+        $this->assertSame(15, $contract->installments_count);
+        $this->assertSame([...array_fill(0, 14, 70000), 20000], $contract->installments()->orderBy('number')->pluck('amount')->all());
         $this->assertSame(1000000, $this->customer->fresh()->balance);
     }
 
@@ -97,7 +115,7 @@ class InstallmentScreensTest extends TestCase
 
     public function test_the_form_survives_broken_values(): void
     {
-        foreach (['down_payment' => 'x', 'installments_count' => '', 'first_due_date' => 'bad', 'contract_date' => '', 'markup_value' => '-5', 'markup_type' => 'x', 'frequency' => 'x'] as $field => $value) {
+        foreach (['down_payment' => 'x', 'installments_count' => '', 'first_due_date' => 'bad', 'contract_date' => '', 'markup_value' => '-5', 'markup_type' => 'x', 'frequency' => 'x', 'plan_by' => 'x'] as $field => $value) {
             $this->filledForm()->set($field, $value)->assertOk()->call('save')->assertHasErrors();
         }
 
@@ -271,6 +289,7 @@ class InstallmentScreensTest extends TestCase
             ->set('description', 'TV')->set('unit_price', '1000000')->call('addItem')->assertHasNoErrors()
             ->set('markup_type', 'percent')->set('markup_value', '20')
             ->set('down_payment', '200000')
+            ->set('plan_by', 'count')
             ->set('first_due_date', '2027-01-31')
             ->set('guarantor_name', 'Kafeel');
     }

@@ -6,7 +6,7 @@
             <option value="">كل الحالات</option>
             @foreach($statuses as $option)<option value="{{ $option->value }}">{{ $option->label() }}</option>@endforeach
         </select>
-        <a href="{{ route('tenant.contracts.create', $tenant) }}" class="tenant-btn-primary w-full text-center sm:mr-auto sm:w-auto">+ عقد أقساط جديد</a>
+        <a href="{{ route('tenant.contracts.create', $tenant) }}" data-tour="add-contract" class="tenant-btn-primary w-full text-center sm:mr-auto sm:w-auto">+ عقد أقساط جديد</a>
     </div>
 
     <div class="tenant-card overflow-hidden !p-0">

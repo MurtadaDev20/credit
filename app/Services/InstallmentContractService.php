@@ -30,9 +30,11 @@ class InstallmentContractService
 
     /**
      * Every total is computed here from the items and terms; totals sent by the client are ignored.
+     * The plan needs installments_count, or installment_amount to have the number worked out.
      *
      * @param  array{
-     *     tenant_id: int, customer_id: int, contract_date: mixed, first_due_date: mixed, installments_count: int,
+     *     tenant_id: int, customer_id: int, contract_date: mixed, first_due_date: mixed,
+     *     installments_count?: ?int, installment_amount?: ?int,
      *     items: list<array{description: string, quantity: int, unit_price: int}>,
      *     markup_type?: MarkupType|string, markup_value?: float|int|string|null, down_payment?: int|null,
      *     down_payment_method?: PaymentMethod|string, frequency?: InstallmentFrequency|string,
@@ -265,10 +267,11 @@ class InstallmentContractService
                 markupType: $markupType,
                 markupValue: $markupValue,
                 downPayment: (int) ($data['down_payment'] ?? 0),
-                installmentsCount: (int) $data['installments_count'],
+                installmentsCount: isset($data['installments_count']) ? (int) $data['installments_count'] : null,
                 frequency: $frequency,
                 contractDate: $contractDate,
                 firstDueDate: CarbonImmutable::parse($data['first_due_date']),
+                installmentAmount: isset($data['installment_amount']) ? (int) $data['installment_amount'] : null,
             );
         } catch (InvalidInstallmentPlanException $exception) {
             throw ValidationException::withMessages([$exception->field => $exception->getMessage()]);

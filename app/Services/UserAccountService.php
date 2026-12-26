@@ -15,6 +15,14 @@ class UserAccountService
 {
     public function __construct(protected AuditLogService $audit) {}
 
+    /** Too many combinations to guess, without the letters and digits that are easily confused (l, o, 0, 1). */
+    public static function temporaryPassword(): string
+    {
+        $characters = 'abcdefghijkmnpqrstuvwxyz23456789';
+
+        return implode('', array_map(fn () => $characters[random_int(0, strlen($characters) - 1)], range(1, 8)));
+    }
+
     public function createMarketOwner(Tenant $tenant, array $data, string $plainPassword, bool $mustChange = true): User
     {
         $phone = $this->normalizePhone($data['phone'] ?? $tenant->phone);
@@ -88,6 +96,115 @@ class UserAccountService
         ]);
 
         $this->audit->log('user.password.changed', $user);
+    }
+
+    /**
+     * For a customer who forgot the password. Only this market's account changes: the market knows the new
+     * password, so it must not open the customer's other markets.
+     */
+    public function resetCustomerPassword(User $user): string
+    {
+        return $this->giveTemporaryPassword($user, 'customer.password.reset');
+    }
+
+    /** The email is only a placeholder for the column; employees log in with the phone. */
+    public function createEmployee(Tenant $tenant, string $name, string $phone): string
+    {
+        $password = self::temporaryPassword();
+        $phone = $this->normalizePhone($phone);
+
+        DB::transaction(function () use ($tenant, $name, $phone, $password): void {
+            $this->ensureStaffPlace($tenant);
+
+            if (User::query()->where('tenant_id', $tenant->id)->where('phone', $phone)->exists()) {
+                throw ValidationException::withMessages(['phone' => 'رقم الهاتف مستخدم بالفعل في هذا السوق.']);
+            }
+
+            $user = User::query()->create([
+                'tenant_id' => $tenant->id,
+                'role' => UserRole::Employee,
+                'name' => $name,
+                'phone' => $phone,
+                'email' => $phone.'@staff.local',
+                'password' => $password,
+                'is_super_admin' => false,
+                'is_active' => true,
+                'must_change_password' => true,
+            ]);
+
+            $this->audit->log('employee.created', $user);
+        });
+
+        return $password;
+    }
+
+    public function resetEmployeePassword(User $user): string
+    {
+        return $this->giveTemporaryPassword($user, 'employee.password.reset');
+    }
+
+    public function setEmployeeActive(User $user, bool $active): void
+    {
+        DB::transaction(function () use ($user, $active): void {
+            if ($active && ! $user->is_active) {
+                $this->ensureStaffPlace($user->tenant);
+            }
+
+            $user->update(['is_active' => $active]);
+            $this->audit->log($active ? 'employee.activated' : 'employee.stopped', $user);
+        });
+    }
+
+    /** Locks the market first, so two requests together cannot pass the plan's limit. */
+    private function ensureStaffPlace(Tenant $tenant): void
+    {
+        Tenant::query()->whereKey($tenant->id)->lockForUpdate()->first();
+        $max = $tenant->maxStaff();
+
+        if ($max !== null && $tenant->staffCount() >= $max) {
+            throw ValidationException::withMessages([
+                'limit' => "وصلت إلى حد المستخدمين في خطتك ({$max} مع المالك). أوقف موظفاً أو تواصل مع إدارة المنصة.",
+            ]);
+        }
+    }
+
+    private function giveTemporaryPassword(User $user, string $action): string
+    {
+        $password = self::temporaryPassword();
+
+        DB::transaction(function () use ($user, $password, $action): void {
+            PasswordHistory::query()->create([
+                'user_id' => $user->id,
+                'password' => $user->password,
+            ]);
+
+            $user->update([
+                'password' => $password,
+                'must_change_password' => true,
+                'password_changed_at' => now(),
+            ]);
+
+            $this->audit->log($action, $user);
+        });
+
+        return $password;
+    }
+
+    /** Gives another account of the same customer the password the customer already chose. */
+    public function copyPassword(User $from, User $to): void
+    {
+        PasswordHistory::query()->create([
+            'user_id' => $to->id,
+            'password' => $to->password,
+        ]);
+
+        $to->update([
+            'password' => $from->password,
+            'must_change_password' => false,
+            'password_changed_at' => now(),
+        ]);
+
+        $this->audit->log('user.password.changed', $to);
     }
 
     public function adminUpdateMarketOwner(User $user, array $data): User

@@ -53,6 +53,11 @@ class Create extends Component
 
     public string $down_payment = '';
 
+    /** 'amount': the market sets each installment and the number is worked out. 'count': the other way round. */
+    public string $plan_by = 'amount';
+
+    public string $installment_amount = '';
+
     public string $installments_count = '12';
 
     public string $frequency = 'monthly';
@@ -160,13 +165,13 @@ class Create extends Component
      */
     private function preview(InstallmentScheduleCalculator $calculator): array
     {
-        if ($this->items === []) {
+        if ($this->items === [] || ($this->plan_by === 'amount' && $this->installment_amount === '')) {
             return [null, null];
         }
 
         $rules = collect($this->contractRules())->only([
             'items', 'items.*.quantity', 'items.*.unit_price', 'markup_type', 'markup_value', 'down_payment',
-            'installments_count', 'frequency', 'contract_date', 'first_due_date',
+            'plan_by', 'installment_amount', 'installments_count', 'frequency', 'contract_date', 'first_due_date',
         ])->all();
         $validator = Validator::make($this->all(), $rules, [], ContractRules::attributes());
 
@@ -180,10 +185,11 @@ class Create extends Component
                 markupType: MarkupType::from($this->markup_type),
                 markupValue: $this->markup_type === MarkupType::None->value ? 0 : (float) $this->markup_value,
                 downPayment: (int) $this->down_payment,
-                installmentsCount: (int) $this->installments_count,
+                installmentsCount: $this->plan_by === 'amount' ? null : (int) $this->installments_count,
                 frequency: InstallmentFrequency::from($this->frequency),
                 contractDate: CarbonImmutable::parse($this->contract_date),
                 firstDueDate: CarbonImmutable::parse($this->first_due_date),
+                installmentAmount: $this->plan_by === 'amount' ? (int) $this->installment_amount : null,
             ), null];
         } catch (InvalidInstallmentPlanException $exception) {
             return [null, $exception->getMessage()];
@@ -200,6 +206,16 @@ class Create extends Component
 
     private function contractRules(): array
     {
-        return ContractRules::for($this->tenant->id, $this->markup_type);
+        $rules = [
+            ...ContractRules::for($this->tenant->id, $this->markup_type),
+            'plan_by' => ['required', 'in:amount,count'],
+        ];
+
+        if ($this->plan_by === 'amount') {
+            unset($rules['installments_count']);
+            $rules['installment_amount'] = ['required', 'integer', 'min:'.InstallmentScheduleCalculator::ROUNDING, 'max:'.ContractRules::MAX_PRICE];
+        }
+
+        return $rules;
     }
 }

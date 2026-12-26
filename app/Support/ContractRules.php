@@ -61,6 +61,7 @@ class ContractRules
             'down_payment' => 'المقدمة',
             'down_payment_method' => 'طريقة دفع المقدمة',
             'installments_count' => 'عدد الأقساط',
+            'installment_amount' => 'مبلغ القسط',
             'frequency' => 'الدورية',
             'first_due_date' => 'تاريخ أول قسط',
             'guarantor_name' => 'اسم الكفيل',

@@ -2,12 +2,13 @@
 
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\LandingPageController;
-use App\Http\Middleware\PreventBrowserCache;
 use App\Http\Controllers\Tenant\ExportController;
+use App\Http\Middleware\EnsureCustomerUser;
 use App\Http\Middleware\EnsureTenantIsActive;
 use App\Http\Middleware\EnsureTenantUser;
 use App\Http\Middleware\ForcePasswordChange;
 use App\Http\Middleware\IdentifyTenant;
+use App\Http\Middleware\PreventBrowserCache;
 use App\Http\Middleware\SetPermissionsTeamId;
 use App\Livewire\Portal\Auth\GlobalLogin as PortalGlobalLogin;
 use App\Livewire\Portal\Auth\Login as PortalLogin;
@@ -27,11 +28,12 @@ use App\Livewire\Tenant\Customers\Form as CustomerForm;
 use App\Livewire\Tenant\Customers\Index as CustomersIndex;
 use App\Livewire\Tenant\Customers\Show as CustomerShow;
 use App\Livewire\Tenant\Dashboard;
+use App\Livewire\Tenant\Employees as TenantEmployees;
 use App\Livewire\Tenant\Installments\Due as DueInstallments;
 use App\Livewire\Tenant\Payments\Create as PaymentCreate;
 use App\Livewire\Tenant\Payments\Index as PaymentsIndex;
 use App\Livewire\Tenant\Reports\Index as ReportsIndex;
-use App\Http\Middleware\EnsureCustomerUser;
+use App\Livewire\Tenant\Settings as TenantSettings;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/welcome');
@@ -76,6 +78,8 @@ Route::prefix('app/{tenant:slug}')->middleware([IdentifyTenant::class])->group(f
             Route::get('payments', PaymentsIndex::class)->name('tenant.payments.index');
             Route::get('payments/create', PaymentCreate::class)->name('tenant.payments.create');
             Route::get('payments/{payment}/receipt', [ExportController::class, 'paymentReceipt'])->name('tenant.payments.receipt');
+            Route::get('employees', TenantEmployees::class)->name('tenant.employees');
+            Route::get('settings', TenantSettings::class)->name('tenant.settings');
             Route::get('reports', ReportsIndex::class)->name('tenant.reports.index');
             Route::get('customers/{customer}/statement/print', [ExportController::class, 'customerStatementPrint'])->name('tenant.customers.statement.print');
             Route::get('reports/{type}/pdf', [ExportController::class, 'reportPdf'])->name('tenant.reports.pdf');

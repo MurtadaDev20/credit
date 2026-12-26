@@ -43,6 +43,26 @@ class InstallmentScheduleCalculatorTest extends TestCase
         }
     }
 
+    public function test_a_chosen_amount_decides_the_number_of_installments(): void
+    {
+        $amounts = fn (int $price, int $amount) => array_column(
+            $this->calculate(['cashPrice' => $price, 'installmentsCount' => null, 'installmentAmount' => $amount])->installments,
+            'amount',
+        );
+
+        $this->assertSame(array_fill(0, 20, 50000), $amounts(1000000, 50000));
+        $this->assertSame([...array_fill(0, 14, 70000), 20000], $amounts(1000000, 70000));
+        $this->assertSame([300000], $amounts(300000, 500000));
+        $this->assertCount(60, $amounts(1000000, 16750));
+
+        foreach ([1000000, 999999, 123457] as $price) {
+            foreach ([25000, 33333, 50000, 123457] as $amount) {
+                $this->assertSame($price, array_sum($amounts($price, $amount)));
+                $this->assertGreaterThan(0, min($amounts($price, $amount)));
+            }
+        }
+    }
+
     public function test_markup_types(): void
     {
         $this->assertSame(0, $this->calculate(['markupValue' => 50])->markupAmount);
@@ -102,6 +122,9 @@ class InstallmentScheduleCalculatorTest extends TestCase
             'zero installments' => [['installmentsCount' => 0], 'installments_count'],
             'too many installments' => [['installmentsCount' => 61], 'installments_count'],
             'installment below 250' => [['cashPrice' => 2999], 'installments_count'],
+            'no plan' => [['installmentsCount' => null], 'installments_count'],
+            'amount below 250' => [['installmentAmount' => 249], 'installment_amount'],
+            'amount needing more than 60 installments' => [['installmentAmount' => 16500], 'installment_amount'],
             'first due date before contract' => [['firstDueDate' => '2026-12-31'], 'first_due_date'],
         ];
     }

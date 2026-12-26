@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" x-data="{ dark: localStorage.getItem('theme') === 'dark' }" x-bind:class="{ 'dark': dark }">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $header ?? 'لوحة التحكم' }} — {{ $tenant->name ?? config('app.name') }}</title>
+    @include('partials.theme')
+    @include('partials.favicon')
+    <title>{{ $header ?? 'لوحة التحكم' }} — {{ $tenant->name }} — {{ app(\App\Services\SettingService::class)->platformName() }}</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -39,10 +41,12 @@
                :class="sidebarOpen ? 'tenant-sidebar-open' : 'tenant-sidebar-closed'">
             <div class="tenant-sidebar-brand">
                 <div class="flex min-w-0 flex-1 items-center gap-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-lg font-bold text-white dark:bg-brand-accent">₡</div>
+                    <x-market-logo :tenant="$tenant" class="h-10 w-10">
+                        <x-platform-logo class="h-10 w-10" />
+                    </x-market-logo>
                     <div class="min-w-0">
                         <p class="tenant-sidebar-title truncate">{{ $tenant->name }}</p>
-                        <p class="tenant-sidebar-subtitle">إدارة الأقساط</p>
+                        <p class="tenant-sidebar-subtitle">{{ $settingService->platformName() }}</p>
                     </div>
                 </div>
                 <button type="button"
@@ -58,7 +62,13 @@
                         ['route' => 'tenant.contracts.index', 'label' => 'العقود'],
                         ['route' => 'tenant.installments.index', 'label' => 'الأقساط المستحقة'],
                         ['route' => 'tenant.payments.index', 'label' => 'المدفوعات'],
-                        ['route' => 'tenant.reports.index', 'label' => 'التقارير'],
+                        ...(auth()->user()?->isEmployee() ? [
+                            ['route' => 'tenant.password', 'label' => 'تغيير كلمة المرور'],
+                        ] : [
+                            ['route' => 'tenant.reports.index', 'label' => 'التقارير'],
+                            ['route' => 'tenant.employees', 'label' => 'الموظفون'],
+                            ['route' => 'tenant.settings', 'label' => 'الإعدادات'],
+                        ]),
                     ];
                 @endphp
                 @foreach($links as $link)
@@ -69,6 +79,7 @@
                         {{ $link['label'] }}
                     </a>
                 @endforeach
+                <button type="button" data-tour-start @click="sidebarOpen = false" class="tenant-sidebar-link w-full text-right">جولة تعريفية</button>
             </nav>
         </aside>
 
@@ -83,11 +94,7 @@
                     <h1 class="tenant-header-title">{{ $header ?? 'لوحة التحكم' }}</h1>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button @click="dark = !dark; localStorage.setItem('theme', dark ? 'dark' : 'light')"
-                            class="tenant-btn-outline !py-2 !px-3 text-xs"
-                            aria-label="تبديل الوضع">
-                        <span x-text="dark ? '☀️' : '🌙'"></span>
-                    </button>
+                    <x-theme-toggle />
                     <form method="POST" action="{{ route('tenant.logout', $tenant) }}">
                         @csrf
                         <button type="submit" class="tenant-btn-outline !py-2 !px-3 text-xs">خروج</button>
@@ -95,12 +102,16 @@
                 </div>
             </header>
 
-            <main class="flex-1 p-3 sm:p-4 lg:p-8">
+            <main class="flex-1 p-3 pb-20 sm:p-4 sm:pb-20 lg:p-8 lg:pb-20">
                 {{ $slot }}
             </main>
         </div>
     </div>
     @livewireScripts
     @include('partials.toast')
+    <x-help-bot :audience="\App\Support\HelpBot::audienceFor(auth()->user(), request()->routeIs('portal.*'))" :tenant="$tenant ?? null" />
+    @if(auth()->user()?->isMarketStaff() && ! auth()->user()->must_change_password)
+        <x-market-tour :tenant="$tenant" />
+    @endif
 </body>
 </html>

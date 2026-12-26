@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Exports\ReportExport;
 use App\Livewire\Tenant\Dashboard;
 use App\Livewire\Tenant\Reports\Index;
 use App\Models\Customer;
@@ -18,6 +19,7 @@ use App\Services\UserAccountService;
 use App\Support\ReportPeriod;
 use App\Support\TenantManager;
 use Livewire\Livewire;
+use Maatwebsite\Excel\Excel;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
@@ -182,6 +184,23 @@ class DashboardAndReportsTest extends TestCase
 
         $this->get('/app/market-a/reports/due/pdf')->assertRedirect()->assertSessionHas('toast.type', 'error');
         $this->get('/app/market-a/reports/due/excel')->assertOk()->assertDownload();
+    }
+
+    public function test_excel_amounts_show_commas_and_stay_numbers(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'xlsx');
+        file_put_contents($file, \Maatwebsite\Excel\Facades\Excel::raw(
+            new ReportExport(collect([['0770', 50000]]), ['phone', 'amount'], 'T'),
+            Excel::XLSX,
+        ));
+        // The export leaves its own binder behind, which would read every number back as text.
+        Cell::setValueBinder(new DefaultValueBinder);
+        $sheet = IOFactory::createReader('Xlsx')->load($file)->getActiveSheet();
+        unlink($file);
+
+        $this->assertSame(['0770', '50,000'], [$sheet->getCell('A2')->getFormattedValue(), $sheet->getCell('B2')->getFormattedValue()]);
+        $this->assertEquals(50000, $sheet->getCell('B2')->getValue());
+        $this->assertSame('n', $sheet->getCell('B2')->getDataType());
     }
 
     public function test_figures_never_include_another_market(): void

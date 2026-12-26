@@ -159,10 +159,10 @@ class Show extends Component
 
     public function render()
     {
-        $this->contract->load(['customer', 'items', 'installments']);
+        $this->contract->load(['customer', 'items', 'installments', 'creator']);
 
         return view('livewire.tenant.contracts.show', [
-            'payments' => $this->contract->payments()->with('allocations.installment')->latest('id')->get(),
+            'payments' => $this->contract->payments()->with(['allocations.installment', 'creator'])->latest('id')->get(),
             'methods' => PaymentMethod::cases(),
         ])->layoutData(['tenant' => $this->tenant, 'header' => 'عقد '.$this->contract->contract_number]);
     }

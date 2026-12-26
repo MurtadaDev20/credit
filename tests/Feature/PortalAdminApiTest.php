@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\TenantStatus;
+use App\Filament\Admin\Resources\PlanResource\Pages\EditPlan;
 use App\Filament\Admin\Resources\TenantResource;
 use App\Filament\Admin\Resources\TenantResource\Pages\ViewTenant;
 use App\Filament\Admin\Resources\TenantResource\RelationManagers\CustomersRelationManager;
@@ -15,6 +16,7 @@ use App\Livewire\Portal\Statement as PortalStatement;
 use App\Models\Customer;
 use App\Models\InstallmentContract;
 use App\Models\Payment;
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\DebtLedgerService;
@@ -23,6 +25,7 @@ use App\Services\InstallmentPaymentService;
 use App\Services\PlatformStatsService;
 use App\Services\UserAccountService;
 use App\Support\TenantManager;
+use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -166,6 +169,24 @@ class PortalAdminApiTest extends TestCase
         Livewire::test(CustomersRelationManager::class, ['ownerRecord' => $this->market, 'pageClass' => ViewTenant::class])
             ->assertOk()->assertSee(['Ali', 'المتبقي']);
         $this->get(TenantResource::getUrl('view', ['record' => $this->market], panel: 'admin'))->assertOk();
+    }
+
+    public function test_plan_prices_are_typed_with_commas_and_saved_as_numbers(): void
+    {
+        $this->actingAs(User::query()->create([
+            'name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'admin-pass', 'is_super_admin' => true, 'is_active' => true,
+        ]));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $plan = Plan::query()->create(['name' => 'P', 'slug' => 'p-commas', 'price_monthly' => 25000, 'price_yearly' => 1250.5, 'is_active' => true]);
+
+        Livewire::test(EditPlan::class, ['record' => $plan->getRouteKey()])
+            ->assertFormSet(['price_monthly' => '25,000', 'price_yearly' => '1,250.50'])
+            ->fillForm(['price_monthly' => '50,000'])
+            ->call('save')->assertHasNoFormErrors();
+
+        $this->assertSame(['50000.00', '1250.50'], [$plan->fresh()->price_monthly, $plan->fresh()->price_yearly]);
+        $this->get('/admin/plans')->assertOk()->assertSee('50,000 د.ع')->assertDontSee(['SAR', 'ر.س']);
+        $this->get('/admin/plans/create')->assertOk()->assertSee('د.ع')->assertDontSee('ر.س');
     }
 
     public function test_api_contract_lifecycle(): void

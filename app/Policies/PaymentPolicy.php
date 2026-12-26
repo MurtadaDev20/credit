@@ -9,7 +9,7 @@ class PaymentPolicy
 {
     public function create(User $user): bool
     {
-        return $user->isMarketOwner();
+        return $user->isMarketStaff();
     }
 
     public function cancel(User $user, Payment $payment): bool
@@ -19,7 +19,7 @@ class PaymentPolicy
 
     public function view(User $user, Payment $payment): bool
     {
-        if ($user->isMarketOwner()) {
+        if ($user->isMarketStaff()) {
             return $user->tenant_id === $payment->tenant_id;
         }
 

@@ -96,7 +96,7 @@ class ExportController extends Controller
     private function reportPeriod(Request $request, string $type): ReportPeriod
     {
         abort_unless(isset(ReportExportService::TYPES[$type]), 404);
-        Gate::authorize('viewAny', InstallmentContract::class);
+        Gate::authorize('viewReports', InstallmentContract::class);
 
         if (! $request->hasAny(['from', 'to'])) {
             return ReportPeriod::currentMonth();
