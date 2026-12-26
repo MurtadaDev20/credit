@@ -19,6 +19,8 @@ class EnsureTenantIsActive
         $loginRoute = $isPortal ? 'portal.global.login' : 'market.login';
 
         if ($tenant && ! $tenant->isActive()) {
+            abort_if($request->is('api/*'), 403, app(SettingService::class)->tenantSuspendedMessage());
+
             auth()->logout();
 
             return redirect()->route($loginRoute, ['tenant' => $tenant->slug])
@@ -28,6 +30,8 @@ class EnsureTenantIsActive
         $subscription = $tenant?->subscription;
 
         if ($tenant && $subscription && ! $subscription->isValid()) {
+            abort_if($request->is('api/*'), 403, app(SettingService::class)->subscriptionExpiredMessage());
+
             auth()->logout();
 
             return redirect()->route($loginRoute, ['tenant' => $tenant->slug])

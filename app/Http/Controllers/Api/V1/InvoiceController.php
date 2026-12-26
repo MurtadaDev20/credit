@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\InvoiceType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\InvoiceResource;
 use App\Models\Invoice;
+use App\Models\Tenant;
 use App\Services\InvoiceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
 
 class InvoiceController extends Controller
 {
@@ -22,8 +25,8 @@ class InvoiceController extends Controller
     public function store(Request $request, InvoiceService $invoiceService): JsonResponse
     {
         $data = $request->validate([
-            'customer_id' => ['required', 'exists:customers,id'],
-            'type' => ['required', 'string'],
+            'customer_id' => ['required', Rule::exists('customers', 'id')->where('tenant_id', auth()->user()->tenant_id)],
+            'type' => ['required', Rule::enum(InvoiceType::class)],
             'discount_amount' => ['nullable', 'numeric', 'min:0'],
             'paid_amount' => ['nullable', 'numeric', 'min:0'],
             'due_date' => ['nullable', 'date'],
@@ -45,12 +48,12 @@ class InvoiceController extends Controller
             ->setStatusCode(201);
     }
 
-    public function show(Invoice $invoice): InvoiceResource
+    public function show(Tenant $tenant, Invoice $invoice): InvoiceResource
     {
         return new InvoiceResource($invoice->load(['customer', 'items']));
     }
 
-    public function destroy(Invoice $invoice, InvoiceService $invoiceService): JsonResponse
+    public function destroy(Tenant $tenant, Invoice $invoice, InvoiceService $invoiceService): JsonResponse
     {
         $invoiceService->cancel($invoice);
 

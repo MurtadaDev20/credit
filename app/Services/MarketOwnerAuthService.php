@@ -3,16 +3,19 @@
 namespace App\Services;
 
 use App\Enums\UserRole;
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class MarketOwnerAuthService
 {
+    public const EMPLOYEE_STOPPED = 'حسابك موقوف. راجع صاحب السوق.';
+
     public function __construct(protected UserAccountService $accounts) {}
 
     /**
-     * @return array{user: User, tenant: \App\Models\Tenant}
+     * @return array{user: User, tenant: Tenant}
      */
     public function authenticate(string $phone, string $password, ?int $tenantId = null): array
     {
@@ -20,8 +23,7 @@ class MarketOwnerAuthService
 
         $query = User::query()
             ->where('phone', $phone)
-            ->where('role', UserRole::MarketOwner)
-            ->where('is_active', true)
+            ->whereIn('role', [UserRole::MarketOwner, UserRole::Employee])
             ->with('tenant');
 
         if ($tenantId !== null) {
@@ -35,6 +37,16 @@ class MarketOwnerAuthService
         if ($candidates->isEmpty()) {
             throw ValidationException::withMessages([
                 'phone' => 'رقم الهاتف أو كلمة المرور غير صحيحة.',
+            ]);
+        }
+
+        // Said only after the right password, so a phone number alone does not reveal that an account exists.
+        $stoppedEmployee = $candidates->every(fn (User $user) => $user->isEmployee());
+        $candidates = $candidates->where('is_active', true);
+
+        if ($candidates->isEmpty()) {
+            throw ValidationException::withMessages([
+                'phone' => $stoppedEmployee ? self::EMPLOYEE_STOPPED : app(SettingService::class)->accountInactiveMessage(),
             ]);
         }
 

@@ -8,9 +8,9 @@
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <input type="search" wire:model.live.debounce.300ms="search" class="tenant-input w-full sm:max-w-sm" placeholder="بحث بالاسم أو الهاتف...">
         @if($customerLimitReached ?? false)
-            <span class="tenant-btn-primary w-full cursor-not-allowed opacity-50 sm:w-auto" title="{{ $customerLimitMessage }}">+ إضافة عميل جديد</span>
+            <span data-tour="add-customer" class="tenant-btn-primary w-full cursor-not-allowed opacity-50 sm:w-auto" title="{{ $customerLimitMessage }}">+ إضافة عميل جديد</span>
         @else
-            <a href="{{ route('tenant.customers.create', $tenant) }}" class="tenant-btn-primary w-full text-center sm:w-auto">+ إضافة عميل جديد</a>
+            <a href="{{ route('tenant.customers.create', $tenant) }}" data-tour="add-customer" class="tenant-btn-primary w-full text-center sm:w-auto">+ إضافة عميل جديد</a>
         @endif
     </div>
 
@@ -35,7 +35,7 @@
                             {{ $customer->status->label() }}
                         </span>
                         <a href="{{ route('tenant.customers.show', [$tenant, $customer]) }}" class="tenant-btn-primary !px-3 !py-1.5 text-xs">كشف الحساب</a>
-                        <a href="{{ route('tenant.customers.edit', [$tenant, $customer]) }}" class="tenant-btn-outline !px-3 !py-1.5 text-xs">تعديل</a>
+                        @can('update', $customer)<a href="{{ route('tenant.customers.edit', [$tenant, $customer]) }}" class="tenant-btn-outline !px-3 !py-1.5 text-xs">تعديل</a>@endcan
                     </div>
                 </article>
             @empty
@@ -43,7 +43,7 @@
                     @if($customerLimitReached ?? false)
                         لا يوجد عملاء.
                     @else
-                        لا يوجد عملاء — <a href="{{ route('tenant.customers.create', $tenant) }}" class="text-brand-600 underline">أضف أول عميل</a>
+                        لا يوجد عملاء — <a href="{{ route('tenant.customers.create', $tenant) }}" class="text-brand-600 underline dark:text-brand-accent">أضف أول عميل</a>
                     @endif
                 </div>
             @endforelse
@@ -55,7 +55,7 @@
                     <tr>
                         <th>العميل</th>
                         <th>الهاتف</th>
-                        <th>الرصيد (بالأجل)</th>
+                        <th>المتبقي</th>
                         <th>الحالة</th>
                         <th>الإجراءات</th>
                     </tr>
@@ -84,10 +84,12 @@
                                        class="tenant-btn-primary !px-3 !py-1.5 text-xs">
                                         كشف الحساب
                                     </a>
+                                    @can('update', $customer)
                                     <a href="{{ route('tenant.customers.edit', [$tenant, $customer]) }}"
                                        class="tenant-btn-outline !px-3 !py-1.5 text-xs">
                                         تعديل
                                     </a>
+                                    @endcan
                                 </div>
                             </td>
                         </tr>
@@ -97,7 +99,7 @@
                                 @if($customerLimitReached ?? false)
                                     لا يوجد عملاء.
                                 @else
-                                    لا يوجد عملاء — <a href="{{ route('tenant.customers.create', $tenant) }}" class="text-brand-600 underline">أضف أول عميل</a>
+                                    لا يوجد عملاء — <a href="{{ route('tenant.customers.create', $tenant) }}" class="text-brand-600 underline dark:text-brand-accent">أضف أول عميل</a>
                                 @endif
                             </td>
                         </tr>

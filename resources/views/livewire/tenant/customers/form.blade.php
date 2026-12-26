@@ -16,23 +16,23 @@
         </div>
     @endif
 
-    <form wire:submit.prevent="save" class="tenant-card space-y-5">
+    <form data-tour="customer-form" wire:submit.prevent="save" class="tenant-card space-y-5">
         <div>
             <label class="tenant-label">الاسم الكامل *</label>
             <input wire:model="name" class="tenant-input" autofocus>
-            @error('name')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+            @error('name')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
         </div>
         <div>
             <label class="tenant-label">رقم الهاتف *</label>
             <input wire:model="phone" class="tenant-input" dir="ltr" @if($customer) readonly @endif placeholder="07XXXXXXXXX">
             @if($customer)<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">لا يمكن تغيير رقم الهاتف</p>@endif
-            @error('phone')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+            @error('phone')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
         </div>
         @unless($customer)
             <div>
                 <label class="tenant-label">كلمة المرور المؤقتة *</label>
                 <input wire:model="temporary_password" class="tenant-input" dir="ltr">
-                @error('temporary_password')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                @error('temporary_password')<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
             </div>
         @endunless
         <div>
@@ -51,7 +51,7 @@
             <a href="{{ route('tenant.customers.index', $tenant) }}" class="tenant-btn-outline">إلغاء</a>
         </div>
         @unless($customer)
-            <p class="text-xs text-brand-600 dark:text-gray-400">بعد الإنشاء ستنتقل مباشرة لصفحة كشف الحساب لتسجيل مشتريات العميل بالأجل.</p>
+            <p class="text-xs text-brand-600 dark:text-gray-400">بعد الإنشاء ستنتقل مباشرة لصفحة العميل، ومنها تنشئ له عقد أقساط.</p>
         @endunless
     </form>
 </div>

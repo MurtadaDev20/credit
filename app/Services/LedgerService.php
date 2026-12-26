@@ -42,7 +42,8 @@ class LedgerService
         return $this->createEntry($customer, LedgerEntryType::Adjustment, credit: abs($amount), description: $description, reference: $reference);
     }
 
-    protected function createEntry(
+    /** Posts an entry and brings the customer's balance in line with the ledger. */
+    public function createEntry(
         Customer $customer,
         LedgerEntryType $type,
         float $debit = 0,
@@ -50,11 +51,7 @@ class LedgerService
         ?string $description = null,
         ?Model $reference = null
     ): LedgerEntry {
-        $newBalance = (float) $customer->balance + $debit - $credit;
-
-        $customer->update(['balance' => $newBalance]);
-
-        return LedgerEntry::query()->create([
+        $entry = LedgerEntry::query()->create([
             'tenant_id' => $customer->tenant_id,
             'customer_id' => $customer->id,
             'type' => $type,
@@ -62,8 +59,12 @@ class LedgerService
             'reference_id' => $reference?->getKey(),
             'debit' => $debit,
             'credit' => $credit,
-            'balance_after' => $newBalance,
             'description' => $description,
         ]);
+
+        $customer->recalculateBalance();
+        $entry->update(['balance_after' => $customer->balance]);
+
+        return $entry;
     }
 }

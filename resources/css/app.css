@@ -5,6 +5,21 @@
 @layer base {
     [x-cloak] { display: none !important; }
 
+    /* The Filament preset takes its greys from variables that only Filament's own pages define. */
+    :root {
+        --gray-50: 248, 250, 252;
+        --gray-100: 241, 245, 249;
+        --gray-200: 226, 232, 240;
+        --gray-300: 203, 213, 229;
+        --gray-400: 148, 163, 190;
+        --gray-500: 100, 116, 139;
+        --gray-600: 60, 75, 108;
+        --gray-700: 38, 50, 79;
+        --gray-800: 24, 33, 56;
+        --gray-900: 17, 24, 43;
+        --gray-950: 11, 16, 32;
+    }
+
     html.dark {
         color-scheme: dark;
     }
@@ -15,11 +30,16 @@
 }
 
 @layer components {
+    /* ── Pagination: the current page number ── */
+    .dark nav[role='navigation'] [aria-current='page'] > span {
+        @apply bg-brand-accent/15 text-teal-300;
+    }
+
     /* ── Sidebar ── */
     .tenant-sidebar {
         @apply fixed inset-y-0 right-0 z-40 w-[min(100vw,18rem)] transform transition-transform duration-300
                border-l border-brand-200 bg-white shadow-sidebar
-               dark:border-gray-800 dark:bg-brand-900 dark:shadow-none;
+               dark:border-gray-700 dark:bg-gray-900 dark:shadow-none;
     }
 
     .tenant-sidebar-open {
@@ -32,7 +52,7 @@
 
     .tenant-sidebar-brand {
         @apply flex h-16 items-center justify-between gap-3 border-b border-brand-200 px-4 sm:px-5
-               dark:border-white/10;
+               dark:border-gray-700;
     }
 
     .tenant-sidebar-title {
@@ -40,28 +60,38 @@
     }
 
     .tenant-sidebar-subtitle {
-        @apply text-xs text-brand-600 dark:text-white/60;
+        @apply text-xs text-brand-600 dark:text-gray-400;
     }
 
     .tenant-sidebar-link {
         @apply block rounded-xl px-3 py-2.5 text-sm font-semibold transition
                text-brand-700 hover:bg-brand-100 hover:text-brand-900
-               dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white;
+               dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white;
     }
 
     .tenant-sidebar-link-active {
         @apply bg-brand-500 text-white shadow-sm ring-1 ring-brand-500/30
                hover:bg-brand-600 hover:text-white
-               dark:bg-brand-accent/25 dark:text-white dark:ring-brand-accent/50
-               dark:hover:bg-brand-accent/30 dark:hover:text-white;
+               dark:bg-brand-accent/15 dark:text-teal-300 dark:ring-brand-accent/40
+               dark:hover:bg-brand-accent/20 dark:hover:text-teal-200;
     }
 
     /* ── Form ── */
     .tenant-input {
         @apply w-full rounded-xl border border-brand-200 bg-white px-4 py-2.5 text-sm text-gray-800
                placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20
-               dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500
+               dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-400/80
                dark:focus:border-brand-accent dark:focus:ring-brand-accent/20;
+    }
+
+    /* The forms plugin draws the arrow on the right, on top of right-to-left text. */
+    select.tenant-input {
+        @apply pl-9 pr-4;
+        background-position: left 0.5rem center;
+    }
+
+    .dark select.tenant-input {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3be' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
     }
 
     .tenant-label {
@@ -76,12 +106,12 @@
 
     .tenant-btn-primary {
         @apply tenant-btn bg-brand-500 text-white shadow-sm hover:bg-brand-600
-               dark:bg-brand-accent dark:hover:opacity-90;
+               dark:bg-brand-accent dark:text-gray-950 dark:hover:bg-teal-400;
     }
 
     .tenant-btn-secondary {
         @apply tenant-btn bg-brand-secondary text-white hover:opacity-90
-               dark:bg-brand-600;
+               dark:bg-brand-500;
     }
 
     .tenant-btn-outline {
@@ -166,7 +196,7 @@
     .tenant-header {
         @apply sticky top-0 z-20 flex h-16 items-center justify-between
                border-b border-brand-200 bg-white px-4 shadow-sm backdrop-blur-md
-               dark:border-gray-700 dark:bg-gray-900/95 dark:shadow-none lg:px-8;
+               dark:border-gray-700 dark:bg-gray-900 dark:shadow-none lg:px-8;
     }
 
     .tenant-header-title {
@@ -203,6 +233,6 @@
 
     .tenant-tab-active {
         @apply bg-brand-500 text-white shadow-sm hover:bg-brand-600
-               dark:bg-brand-accent dark:hover:opacity-90;
+               dark:bg-brand-accent dark:text-gray-950 dark:hover:bg-teal-400;
     }
 }

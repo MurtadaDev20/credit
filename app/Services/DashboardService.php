@@ -2,82 +2,76 @@
 
 namespace App\Services;
 
+use App\Enums\ContractStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Customer;
-use App\Models\DebtTransaction;
+use App\Models\Installment;
+use App\Models\InstallmentContract;
 use App\Models\Payment;
-use App\Repositories\CustomerRepository;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class DashboardService
 {
-    public function __construct(
-        protected CustomerRepository $customerRepository,
-    ) {}
-
     public function stats(): array
     {
         return [
-            'total_debts' => (int) Customer::query()->sum('balance'),
+            // An old overpaid account must not hide what the other customers owe.
+            'total_remaining' => (int) Customer::query()->where('balance', '>', 0)->sum('balance'),
+            'due_today' => $this->remaining(Installment::query()->unpaid()->dueBetween(today(), today())),
+            'due_this_month' => $this->remaining(Installment::query()->unpaid()->dueBetween(now()->startOfMonth(), now()->endOfMonth())),
+            'overdue_amount' => $this->remaining(Installment::query()->overdue()),
+            'overdue_count' => Installment::query()->overdue()->count(),
+            'collected_today' => $this->collected(now(), now()),
+            'collected_this_month' => $this->collected(now()->startOfMonth(), now()->endOfMonth()),
+            'active_contracts' => InstallmentContract::query()->where('status', ContractStatus::Active)->count(),
             'total_customers' => Customer::query()->count(),
-            'total_debt_accounts' => Customer::query()->where('balance', '>', 0)->count(),
-            'daily_purchases' => (int) DebtTransaction::query()->whereDate('transaction_date', today())->sum('total'),
-            'monthly_purchases' => (int) DebtTransaction::query()
-                ->whereYear('transaction_date', now()->year)
-                ->whereMonth('transaction_date', now()->month)
-                ->sum('total'),
-            'daily_payments' => (int) Payment::query()
-                ->whereDate('paid_at', today())
-                ->where('status', 'completed')
-                ->sum('amount'),
-            'monthly_payments' => (int) Payment::query()
-                ->whereYear('paid_at', now()->year)
-                ->whereMonth('paid_at', now()->month)
-                ->where('status', 'completed')
-                ->sum('amount'),
-            'customers_with_debt' => Customer::query()->where('balance', '>', 0)->count(),
         ];
     }
 
-    public function topDebtors(int $limit = 5): Collection
+    /**
+     * Customers owing the most in overdue installments. Each row has the customer,
+     * overdue_amount, overdue_count and oldest_due_date.
+     *
+     * @return Collection<int, Installment>
+     */
+    public function mostOverdueCustomers(int $limit = 5): Collection
     {
-        return $this->customerRepository->topDebtors($limit);
-    }
-
-    public function recentDebts(int $limit = 5): Collection
-    {
-        return DebtTransaction::query()
+        return Installment::query()
+            ->overdue()
+            ->selectRaw('customer_id, sum(amount - paid_amount) as overdue_amount, count(*) as overdue_count, min(due_date) as oldest_due_date')
+            ->withCasts(['overdue_amount' => 'integer', 'overdue_count' => 'integer', 'oldest_due_date' => 'date'])
+            ->groupBy('customer_id')
+            ->orderByDesc('overdue_amount')
             ->with('customer')
-            ->latest('transaction_date')
             ->limit($limit)
             ->get();
     }
 
-    public function monthlyDebt(): array
+    /** @return list<array{month: string, total: int}> */
+    public function monthlyCollections(): array
     {
-        return collect(range(5, 0))->map(function ($i) {
-            $date = now()->subMonths($i);
+        return collect(range(5, 0))->map(function (int $monthsAgo) {
+            $month = now()->startOfMonth()->subMonths($monthsAgo);
 
             return [
-                'month' => $date->translatedFormat('M Y'),
-                'total' => (int) DebtTransaction::query()
-                    ->whereYear('transaction_date', $date->year)
-                    ->whereMonth('transaction_date', $date->month)
-                    ->sum('total'),
+                'month' => $month->translatedFormat('M Y'),
+                'total' => $this->collected($month, $month->copy()->endOfMonth()),
             ];
-        })->toArray();
+        })->all();
     }
 
-    public function dailyDebt(): array
+    private function remaining(Builder $installments): int
     {
-        return collect(range(6, 0))->map(function ($i) {
-            $date = now()->subDays($i);
+        return (int) $installments->toBase()->selectRaw('sum(amount - paid_amount) as total')->value('total');
+    }
 
-            return [
-                'day' => $date->format('d/m'),
-                'total' => (int) DebtTransaction::query()
-                    ->whereDate('transaction_date', $date)
-                    ->sum('total'),
-            ];
-        })->toArray();
+    private function collected(CarbonInterface $from, CarbonInterface $to): int
+    {
+        return (int) Payment::query()
+            ->where('status', PaymentStatus::Completed)
+            ->whereBetween('paid_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->sum('amount');
     }
 }

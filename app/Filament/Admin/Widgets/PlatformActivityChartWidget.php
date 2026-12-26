@@ -7,9 +7,9 @@ use Filament\Widgets\ChartWidget;
 
 class PlatformActivityChartWidget extends ChartWidget
 {
-    protected static ?string $heading = 'المشتريات والتحصيلات (آخر 6 أشهر)';
+    protected static ?string $heading = 'العقود والتحصيلات (آخر 6 أشهر)';
 
-    protected static ?string $description = 'مقارنة شهرية بين المشتريات بالأجل والتحصيلات';
+    protected static ?string $description = 'مقارنة شهرية بين مبالغ العقود الجديدة والتحصيلات';
 
     protected static ?int $sort = 2;
 
@@ -31,8 +31,8 @@ class PlatformActivityChartWidget extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label' => 'المشتريات (د.ع)',
-                    'data' => $data['purchases'],
+                    'label' => 'العقود الجديدة (د.ع)',
+                    'data' => $data['contracts'],
                     'backgroundColor' => 'rgba(47, 87, 138, 0.75)',
                     'borderColor' => '#2F578A',
                     'borderWidth' => 1,

@@ -5,7 +5,9 @@ namespace App\Livewire\Shared;
 use App\Livewire\Concerns\DispatchesToast;
 use App\Livewire\Tenant\Concerns\InteractsWithTenant;
 use App\Models\Tenant;
+use App\Services\CustomerAuthService;
 use App\Services\UserAccountService;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class ChangePassword extends Component
@@ -21,13 +23,19 @@ class ChangePassword extends Component
         $this->mountTenant($tenant);
     }
 
-    public function save(UserAccountService $service): void
+    public function save(UserAccountService $service, CustomerAuthService $customers): void
     {
         $this->validate([
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $service->changePassword(auth()->user(), $this->password);
+        DB::transaction(function () use ($service, $customers): void {
+            $service->changePassword(auth()->user(), $this->password);
+
+            if (auth()->user()->isCustomer()) {
+                $customers->copyPasswordToLinkedAccounts(auth()->user());
+            }
+        });
 
         $this->toastRedirect('تم تغيير كلمة المرور بنجاح.');
 

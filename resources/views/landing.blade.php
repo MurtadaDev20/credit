@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @include('partials.favicon')
     <title>{{ $landing['company_name'] }}</title>
     <meta name="description" content="{{ $landing['hero_subtitle'] }}">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -41,8 +42,7 @@
         .brand { display: flex; align-items: center; gap: .75rem; min-width: 0; flex: 1; }
         .brand-icon {
             width: 40px; height: 40px; border-radius: 12px;
-            background: linear-gradient(135deg, var(--brand-600), var(--brand-accent));
-            color: #fff; display: grid; place-items: center; font-weight: 800; flex-shrink: 0;
+            flex-shrink: 0;
         }
         @media (min-width: 640px) { .brand-icon { width: 42px; height: 42px; } }
         .brand-name { font-size: 1rem; font-weight: 800; color: var(--brand-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -212,7 +212,7 @@
     <header class="nav">
         <div class="container nav-inner">
             <div class="brand">
-                <div class="brand-icon">₡</div>
+                <x-platform-logo class="brand-icon" />
                 <div class="brand-name">{{ $landing['company_name'] }}</div>
             </div>
             <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة">☰</button>
@@ -229,7 +229,7 @@
     <section class="hero">
         <div class="container hero-grid">
             <div>
-                <span class="hero-badge">SaaS — إدارة ديون متعددة الأسواق</span>
+                <span class="hero-badge">SaaS — إدارة أقساط متعددة الأسواق</span>
                 <h1>{{ $landing['hero_title'] }}</h1>
                 <p>{{ $landing['hero_subtitle'] }}</p>
                 <div class="hero-actions">
@@ -240,7 +240,7 @@
             <div class="hero-card">
                 <h3>ماذا يقدّم النظام؟</h3>
                 <div class="hero-stat"><span>إدارة العملاء</span><span>✓</span></div>
-                <div class="hero-stat"><span>كشف حساب بالأجل</span><span>✓</span></div>
+                <div class="hero-stat"><span>عقود الأقساط</span><span>✓</span></div>
                 <div class="hero-stat"><span>تسجيل المدفوعات</span><span>✓</span></div>
                 <div class="hero-stat"><span>بوابة العميل</span><span>✓</span></div>
                 <div class="hero-stat"><span>تقارير وطباعة</span><span>✓</span></div>
@@ -260,7 +260,7 @@
     <section id="features" style="background:#fff;">
         <div class="container">
             <h2 class="section-title">مميزات النظام</h2>
-            <p class="section-subtitle">كل ما يحتاجه السوق لإدارة الديون والعملاء في مكان واحد</p>
+            <p class="section-subtitle">كل ما يحتاجه السوق لإدارة الأقساط والعملاء في مكان واحد</p>
             <div class="features-grid">
                 @foreach($landing['features'] as $index => $feature)
                     <article class="feature-card">
@@ -368,5 +368,6 @@
             });
         })();
     </script>
+    <x-help-bot :audience="\App\Support\HelpBot::VISITOR" />
 </body>
 </html>

@@ -21,7 +21,7 @@
                     </div>
                     <div class="space-y-1 text-xs text-gray-700 dark:text-gray-300">
                         <p>
-                            <span class="font-semibold text-red-600">قبل:</span>
+                            <span class="font-semibold text-red-600 dark:text-red-400">قبل:</span>
                             {{ $old['description'] ?? '—' }} —
                             كمية {{ (int) ($old['quantity'] ?? 0) }} ×
                             {{ number_format((int) ($old['unit_price'] ?? 0), 0) }} =

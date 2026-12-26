@@ -57,7 +57,7 @@ class CustomersRelationManager extends RelationManager
                     ->toggleable(),
 
                 Tables\Columns\TextColumn::make('balance')
-                    ->label('الرصيد')
+                    ->label('المتبقي')
                     ->formatStateUsing(fn ($state): string => number_format((int) $state, 0).' د.ع')
                     ->sortable(),
 
@@ -101,7 +101,7 @@ class CustomersRelationManager extends RelationManager
                         Infolists\Components\TextEntry::make('email')->label('البريد')->placeholder('—'),
                         Infolists\Components\TextEntry::make('address')->label('العنوان')->placeholder('—')->columnSpanFull(),
                         Infolists\Components\TextEntry::make('balance')
-                            ->label('الرصيد الحالي')
+                            ->label('المتبقي')
                             ->formatStateUsing(fn ($state): string => number_format((int) $state, 0).' د.ع'),
                         Infolists\Components\TextEntry::make('credit_limit')
                             ->label('حد الائتمان')

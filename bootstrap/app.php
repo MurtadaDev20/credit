@@ -33,7 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return route('portal.dashboard', ['tenant' => $user->tenant]);
             }
 
-            if ($user?->isMarketOwner() && $user->tenant) {
+            if ($user?->isMarketStaff() && $user->tenant) {
                 return route('tenant.dashboard', ['tenant' => $user->tenant]);
             }
 

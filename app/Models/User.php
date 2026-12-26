@@ -68,6 +68,17 @@ class User extends Authenticatable implements FilamentUser
         return $this->role === UserRole::MarketOwner;
     }
 
+    public function isEmployee(): bool
+    {
+        return $this->role === UserRole::Employee;
+    }
+
+    /** The owner and the employees: everyone who works on the market screens. */
+    public function isMarketStaff(): bool
+    {
+        return $this->isMarketOwner() || $this->isEmployee();
+    }
+
     public function isCustomer(): bool
     {
         return $this->role === UserRole::Customer;

@@ -2,24 +2,31 @@
 
 namespace App\Livewire\Tenant\Auth;
 
-use App\Livewire\Concerns\DispatchesToast;
+use App\Livewire\Tenant\Concerns\InteractsWithTenant;
+use App\Models\Tenant;
+use App\Services\SettingService;
+use App\Support\WhatsApp;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
+/** The system sends no reset messages, so this page says who can give a new password. */
 #[Layout('layouts.tenant-guest')]
 class ForgotPassword extends Component
 {
-    use DispatchesToast;
-    public string $phone = '';
+    use InteractsWithTenant;
 
-    public function send(): void
+    public function mount(Tenant $tenant): void
     {
-        $this->validate(['phone' => ['required', 'string']]);
-        $this->toast('إذا كان الرقم مسجلاً، ستصلك رسالة إعادة التعيين.');
+        $this->mountTenant($tenant);
     }
 
-    public function render()
+    public function render(SettingService $settings)
     {
-        return view('livewire.tenant.auth.forgot-password');
+        $phone = $settings->subscriptionContactPhone();
+
+        return view('livewire.tenant.auth.forgot-password', [
+            'phone' => $phone,
+            'whatsApp' => WhatsApp::link($phone, 'مرحباً، أنا مالك سوق «'.$this->tenant->name.'» ونسيت كلمة المرور. أرجو إعطائي كلمة جديدة.'),
+        ])->layoutData(['tenant' => $this->tenant]);
     }
 }

@@ -2,16 +2,17 @@
 
 namespace App\Livewire\Portal;
 
-use App\Livewire\Tenant\Concerns\InteractsWithTenant;
+use App\Livewire\Portal\Concerns\ShowsOwnAccount;
 use App\Models\Tenant;
 use App\Services\DebtLedgerService;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Layout('layouts.portal')]
 class Statement extends Component
 {
-    use InteractsWithTenant;
+    use ShowsOwnAccount, WithPagination;
 
     public function mount(Tenant $tenant): void
     {
@@ -20,11 +21,10 @@ class Statement extends Component
 
     public function render(DebtLedgerService $ledger)
     {
-        $customer = auth()->user()->customerProfile;
+        $customer = $this->customer();
 
         return view('livewire.portal.statement', [
-            'customer' => $customer,
-            'entries' => $ledger->getStatement($customer),
+            'entries' => $customer->ledgerEntries()->orderByDesc('created_at')->orderByDesc('id')->paginate(15),
             'editHistory' => $ledger->getPurchaseEditHistory($customer),
         ])->layoutData(['tenant' => $this->tenant, 'header' => 'كشف الحساب']);
     }

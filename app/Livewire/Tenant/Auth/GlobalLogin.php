@@ -23,7 +23,7 @@ class GlobalLogin extends Component
     {
         $user = Auth::user();
 
-        if ($user && $user->isMarketOwner() && $user->tenant) {
+        if ($user && $user->isMarketStaff() && $user->tenant) {
             $this->redirect(route('tenant.dashboard', ['tenant' => $user->tenant->slug]), navigate: true);
         }
     }
@@ -58,6 +58,6 @@ class GlobalLogin extends Component
     public function render()
     {
         return view('livewire.tenant.auth.global-login')
-            ->layoutData(['title' => 'دخول مالك السوق']);
+            ->layoutData(['title' => 'دخول السوق']);
     }
 }

@@ -2,26 +2,34 @@
 
 namespace App\Livewire\Tenant\Payments;
 
+use App\Enums\ContractStatus;
 use App\Enums\PaymentMethod;
 use App\Livewire\Concerns\DispatchesToast;
 use App\Livewire\Tenant\Concerns\InteractsWithTenant;
 use App\Models\Customer;
-use App\Models\Invoice;
+use App\Models\InstallmentContract;
+use App\Models\Payment;
 use App\Models\Tenant;
-use App\Services\PaymentService;
+use App\Services\InstallmentPaymentService;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('layouts.tenant')]
 class Create extends Component
 {
-    use DispatchesToast, InteractsWithTenant;
+    use AuthorizesRequests, DispatchesToast, InteractsWithTenant;
 
-    public ?int $customer_id = null;
+    public const LEGACY = 'legacy';
 
-    public ?int $invoice_id = null;
+    public string $customer_id = '';
 
-    public string $amount = '0';
+    /** A contract id, or "legacy" for the customer's old open debt. */
+    public string $target = '';
+
+    public string $amount = '';
 
     public string $method = 'cash';
 
@@ -34,39 +42,56 @@ class Create extends Component
     public function mount(Tenant $tenant): void
     {
         $this->mountTenant($tenant);
-        $this->customer_id = request()->integer('customer') ?: null;
-        $this->invoice_id = request()->integer('invoice') ?: null;
+        $this->authorize('create', Payment::class);
+        $this->customer_id = (string) (request()->integer('customer') ?: '');
+        $this->target = (string) (request()->integer('contract') ?: '');
         $this->paid_at = now()->format('Y-m-d\TH:i');
-
-        if ($this->invoice_id) {
-            $invoice = Invoice::query()->find($this->invoice_id);
-            if ($invoice) {
-                $this->amount = (string) $invoice->remaining_amount;
-                $this->customer_id = $invoice->customer_id;
-            }
-        }
     }
 
-    public function save(PaymentService $paymentService): void
+    public function updatedCustomerId(): void
     {
-        $this->validate([
-            'customer_id' => ['required', 'exists:customers,id'],
-            'invoice_id' => ['nullable', 'exists:invoices,id'],
-            'amount' => ['required', 'numeric', 'min:0.01'],
-            'method' => ['required', 'in:cash,bank_transfer,check,card'],
+        $this->reset(['target', 'amount']);
+        $this->resetValidation();
+    }
+
+    public function save(InstallmentPaymentService $service): void
+    {
+        $this->authorize('create', Payment::class);
+
+        $data = $this->validate([
+            'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->where('tenant_id', $this->tenant->id)],
+            'target' => [
+                'required',
+                Rule::when($this->target !== self::LEGACY, [
+                    'integer',
+                    Rule::exists('installment_contracts', 'id')
+                        ->where('tenant_id', $this->tenant->id)
+                        ->where('customer_id', (int) $this->customer_id),
+                ]),
+            ],
+            'amount' => ['required', 'integer', 'min:1'],
+            'method' => ['required', Rule::enum(PaymentMethod::class)],
+            'reference' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string'],
             'paid_at' => ['required', 'date'],
+        ], [], [
+            'customer_id' => 'العميل',
+            'target' => 'العقد',
+            'amount' => 'المبلغ',
+            'paid_at' => 'تاريخ الدفع',
         ]);
 
-        $payment = $paymentService->create([
-            'tenant_id' => $this->tenant->id,
-            'customer_id' => $this->customer_id,
-            'invoice_id' => $this->invoice_id,
-            'amount' => (float) $this->amount,
-            'method' => $this->method,
-            'reference' => $this->reference,
-            'notes' => $this->notes,
-            'paid_at' => $this->paid_at,
-        ]);
+        $details = [
+            'amount' => (int) $data['amount'],
+            'method' => PaymentMethod::from($data['method']),
+            'paidAt' => Carbon::parse($data['paid_at']),
+            'notes' => $data['notes'],
+            'reference' => $data['reference'],
+        ];
+
+        $payment = $data['target'] === self::LEGACY
+            ? $service->payLegacy(Customer::query()->findOrFail($data['customer_id']), ...$details)
+            : $service->pay(InstallmentContract::query()->findOrFail($data['target']), ...$details);
 
         $this->toastRedirect('تم تسجيل الدفعة '.$payment->payment_number);
         $this->redirect($this->tenantRoute('tenant.payments.index'));
@@ -74,9 +99,19 @@ class Create extends Component
 
     public function render()
     {
+        $customer = $this->customer_id !== '' ? Customer::query()->find($this->customer_id) : null;
+
         return view('livewire.tenant.payments.create', [
             'customers' => Customer::query()->orderBy('name')->get(),
-            'invoices' => Invoice::query()->where('remaining_amount', '>', 0)->with('customer')->get(),
+            'customer' => $customer,
+            'legacyBalance' => $customer?->legacyBalance() ?? 0,
+            'contracts' => $customer
+                ? $customer->installmentContracts()
+                    ->where('status', ContractStatus::Active)
+                    ->with('installments')
+                    ->oldest('id')
+                    ->get()
+                : collect(),
             'methods' => PaymentMethod::cases(),
         ])->layoutData(['tenant' => $this->tenant, 'header' => 'تسجيل دفعة']);
     }

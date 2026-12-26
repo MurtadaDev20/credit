@@ -27,7 +27,7 @@ class GlobalLogin extends Component
             return;
         }
 
-        $accounts = $auth->accessibleAccountsForPhone($user->phone);
+        $accounts = $auth->switchableAccounts($user);
 
         if ($accounts->count() > 1) {
             $this->redirect(route('portal.markets'), navigate: true);
@@ -52,9 +52,9 @@ class GlobalLogin extends Component
             throw ValidationException::withMessages(['phone' => 'محاولات كثيرة. حاول لاحقاً.']);
         }
 
-        $matches = $auth->findMatchingAccounts($this->phone, $this->password);
+        $verified = $auth->findAccountsWithPassword($this->phone, $this->password);
 
-        if ($matches->isEmpty()) {
+        if ($verified->isEmpty()) {
             RateLimiter::hit($key, 60);
             throw ValidationException::withMessages([
                 'phone' => 'رقم الهاتف أو كلمة المرور غير صحيحة.',
@@ -62,6 +62,14 @@ class GlobalLogin extends Component
         }
 
         RateLimiter::clear($key);
+
+        $matches = $verified->filter(fn ($user): bool => $auth->tenantAllowsPortalAccess($user))->values();
+
+        if ($matches->isEmpty()) {
+            throw ValidationException::withMessages(['phone' => 'السوق غير متاح حالياً. راجع صاحب السوق.']);
+        }
+
+        $auth->rememberVerifiedAccounts($verified->pluck('id'));
 
         if ($matches->count() === 1) {
             $user = $matches->first();
@@ -74,7 +82,7 @@ class GlobalLogin extends Component
         }
 
         session([
-            'portal_picker_user_ids' => $matches->pluck('id')->all(),
+            'portal_picker_user_ids' => $verified->pluck('id')->all(),
             'portal_picker_remember' => $this->remember,
         ]);
 

@@ -34,6 +34,12 @@ class Tenant extends Model
         ];
     }
 
+    /** Built from the current host, so it also works when APP_URL names another one. */
+    public function logoUrl(): ?string
+    {
+        return $this->logo ? asset('storage/'.$this->logo) : null;
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
@@ -42,6 +48,11 @@ class Tenant extends Model
     public function marketOwner(): HasOne
     {
         return $this->hasOne(User::class)->where('role', UserRole::MarketOwner);
+    }
+
+    public function employees(): HasMany
+    {
+        return $this->hasMany(User::class)->where('role', UserRole::Employee);
     }
 
     public function subscription(): HasOne
@@ -67,6 +78,16 @@ class Tenant extends Model
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
+    }
+
+    public function installmentContracts(): HasMany
+    {
+        return $this->hasMany(InstallmentContract::class);
+    }
+
+    public function installments(): HasMany
+    {
+        return $this->hasMany(Installment::class);
     }
 
     public function payments(): HasMany
@@ -106,6 +127,26 @@ class Tenant extends Model
         }
 
         return $this->customers()->count() >= $max;
+    }
+
+    /** People who can log in now, the owner included: a stopped employee frees a place. */
+    public function staffCount(): int
+    {
+        return $this->users()->whereIn('role', [UserRole::MarketOwner, UserRole::Employee])->where('is_active', true)->count();
+    }
+
+    public function maxStaff(): ?int
+    {
+        $max = $this->subscription?->plan?->max_users;
+
+        return $max !== null ? (int) $max : null;
+    }
+
+    public function staffUsageLabel(): string
+    {
+        $max = $this->maxStaff();
+
+        return $max !== null ? "{$this->staffCount()} من {$max}" : (string) $this->staffCount();
     }
 
     public function customerUsageLabel(): string

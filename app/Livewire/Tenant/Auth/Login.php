@@ -27,7 +27,7 @@ class Login extends Component
     {
         $this->mountTenant($tenant);
 
-        if (Auth::check() && Auth::user()->tenant_id === $tenant->id && Auth::user()->isMarketOwner()) {
+        if (Auth::check() && Auth::user()->tenant_id === $tenant->id && Auth::user()->isMarketStaff()) {
             $this->redirect($this->tenantRoute('tenant.dashboard'), navigate: true);
         }
     }
